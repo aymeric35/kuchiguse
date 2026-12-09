@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import io
 import logging
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -12,9 +15,12 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_WHISPER_MODEL = "kotoba-tech/kotoba-whisper-v2.0-faster"
+WHISPER_SAMPLE_RATE = 16000
 TEMP_AUDIO_DIR = Path(tempfile.gettempdir()) / "japanese_output_audio"
 TEMP_AUDIO_TTL_SECONDS = 24 * 60 * 60  # Nettoyage des fichiers temporaires > 24h
 
@@ -34,6 +40,82 @@ SAFE_AUDIO_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 
 class WhisperServiceError(RuntimeError):
     """Erreur métier lors de la transcription ou gestion audio temporaire."""
+
+
+def decode_audio_to_float32(audio_path: Path, sample_rate: int = WHISPER_SAMPLE_RATE) -> np.ndarray:
+    """Décode un fichier audio (.webm/.ogg/.m4a/.wav/.mp3) en tableau numpy float32 mono 16 kHz.
+
+    Utilise ffmpeg en priorité (rapide et compatible avec tous les flux MediaRecorder),
+    avec fallback PyAV compatible PyAV 19+ (sans le paramètre obsolète `metadata_errors`).
+    """
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if ffmpeg_bin:
+        try:
+            proc = subprocess.run(
+                [
+                    ffmpeg_bin,
+                    "-nostdin",
+                    "-threads",
+                    "0",
+                    "-i",
+                    str(audio_path),
+                    "-f",
+                    "s16le",
+                    "-ac",
+                    "1",
+                    "-acodec",
+                    "pcm_s16le",
+                    "-ar",
+                    str(sample_rate),
+                    "-",
+                ],
+                capture_output=True,
+                timeout=60,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout:
+                return np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+            logger.warning(
+                "Décodage ffmpeg échoué (code %s), tentative via PyAV : %s",
+                proc.returncode,
+                proc.stderr.decode("utf-8", errors="ignore")[:300],
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            logger.warning("Décodage ffmpeg indisponible (%s), tentative via PyAV.", exc)
+
+    # Fallback PyAV compatible av >= 11..19+ (sans metadata_errors supprimé dans PyAV 19)
+    try:
+        import av
+
+        resampler = av.audio.resampler.AudioResampler(
+            format="s16",
+            layout="mono",
+            rate=sample_rate,
+        )
+        raw_buffer = io.BytesIO()
+        with av.open(str(audio_path), mode="r") as container:
+            for frame in container.decode(audio=0):
+                resampled = resampler.resample(frame)
+                if resampled is None:
+                    continue
+                frames_list = resampled if isinstance(resampled, list) else [resampled]
+                for out_frame in frames_list:
+                    raw_buffer.write(out_frame.to_ndarray().astype(np.int16).tobytes())
+            # Flush resampler
+            flushed = resampler.resample(None)
+            if flushed:
+                frames_list = flushed if isinstance(flushed, list) else [flushed]
+                for out_frame in frames_list:
+                    raw_buffer.write(out_frame.to_ndarray().astype(np.int16).tobytes())
+
+        pcm = raw_buffer.getvalue()
+        if not pcm:
+            raise WhisperServiceError("Aucune piste audio exploitable trouvée dans l'enregistrement.")
+        return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+    except WhisperServiceError:
+        raise
+    except Exception as exc:
+        raise WhisperServiceError(f"Impossible de décoder le fichier audio : {exc}") from exc
 
 
 class WhisperService:
@@ -150,11 +232,12 @@ class WhisperService:
             filename=filename,
             content_type=content_type,
         )
+        audio_array = decode_audio_to_float32(audio_path)
         model = self._get_model()
 
         try:
             segments, _info = model.transcribe(
-                str(audio_path),
+                audio_array,
                 language="ja",
                 vad_filter=True,
                 condition_on_previous_text=False,
