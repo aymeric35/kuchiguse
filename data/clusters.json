@@ -1,0 +1,72 @@
+[
+  {
+    "id": "supposition-ouidire",
+    "title": "Supposition & ouï-dire",
+    "level": "N4/N3",
+    "forms": [
+      "〜そう",
+      "〜みたい",
+      "〜らしい",
+      "〜ようだ"
+    ],
+    "decision_rule": "Apparence directe (そう) / constat familier (みたい) / ouï-dire (らしい) / déduction posée (ようだ)",
+    "sessions_count": 0,
+    "last_practiced": null
+  },
+  {
+    "id": "but-changement",
+    "title": "But, effort & changement",
+    "level": "N4/N3",
+    "forms": [
+      "〜ために",
+      "〜ように",
+      "〜ようになる",
+      "〜ようにする"
+    ],
+    "decision_rule": "But volontaire contrôlable (ために) / but non-volontaire ou état visé (ように) / changement acquis (ようになる) / effort ou habitude volontaire (ようにする)",
+    "sessions_count": 0,
+    "last_practiced": null
+  },
+  {
+    "id": "cause-consequence",
+    "title": "Cause, raison & conséquence",
+    "level": "N4/N3",
+    "forms": [
+      "〜から",
+      "〜ので",
+      "〜せいで",
+      "〜おかげで"
+    ],
+    "decision_rule": "Raison directe/subjective (から) / raison objective et douce (ので) / cause d'un résultat négatif (せいで) / grâce à une cause positive (おかげで)",
+    "sessions_count": 0,
+    "last_practiced": null
+  },
+  {
+    "id": "donner-recevoir",
+    "title": "Donner, recevoir & services",
+    "level": "N4/N3",
+    "forms": [
+      "〜てあげる",
+      "〜てくれる",
+      "〜てもらう",
+      "〜ていただく"
+    ],
+    "decision_rule": "Je fais pour quelqu'un (てあげる) / quelqu'un fait spontanément pour moi (てくれる) / je bénéficie d'un service demandé (てもらう) / version humble et polie (ていただく)",
+    "sessions_count": 0,
+    "last_practiced": null
+  },
+  {
+    "id": "condition-hypothese",
+    "title": "Condition & hypothèse",
+    "level": "N4/N3",
+    "forms": [
+      "〜たら",
+      "〜ば",
+      "〜と",
+      "〜なら"
+    ],
+    "decision_rule": "Condition polyvalente / après réalisation (たら) / condition générale ou logique (ば) / conséquence automatique (と) / rebondir sur un contexte ou propos (なら)",
+    "sessions_count": 0,
+    "last_practiced": null
+  }
+]
