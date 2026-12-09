@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, Response, UploadFile
@@ -46,6 +46,7 @@ app = FastAPI(
 
 class DrillGenerateRequest(BaseModel):
     cluster_id: str = Field(..., min_length=1)
+    lang: Literal["en", "fr"] = "en"
 
 
 class FeedbackRequest(BaseModel):
@@ -53,6 +54,7 @@ class FeedbackRequest(BaseModel):
     topic: str = ""
     transcript_take1: str = Field(..., min_length=1)
     self_audit: str = ""
+    lang: Literal["en", "fr"] = "en"
 
 
 class StructureErrorInput(BaseModel):
@@ -80,6 +82,7 @@ class SessionSaveRequest(BaseModel):
     temp_audio_id_take2: str | None = None
     transcript_take2: str | None = None
     mission_24h: str = ""
+    lang: Literal["en", "fr"] = "en"
 
 
 # --- Routes ---
@@ -130,7 +133,7 @@ def api_generate_drill(payload: DrillGenerateRequest, response: Response) -> dic
         )
 
     try:
-        result, model_used = generate_drill(cluster)
+        result, model_used = generate_drill(cluster, lang=payload.lang)
         response.headers["X-Gemini-Model-Used"] = model_used
         return {
             "cluster_id": cluster["id"],
@@ -185,6 +188,7 @@ def api_generate_feedback(payload: FeedbackRequest, response: Response) -> dict[
             topic=payload.topic,
             transcript_take1=payload.transcript_take1,
             self_audit=payload.self_audit,
+            lang=payload.lang,
         )
         response.headers["X-Gemini-Model-Used"] = model_used
         return result.model_dump()
@@ -233,6 +237,7 @@ def api_save_session(payload: SessionSaveRequest) -> dict[str, Any]:
             take1_temp_audio_path=take1_path,
             take2_temp_audio_path=take2_path,
             transcript_take2=payload.transcript_take2,
+            lang=payload.lang,
         )
     except ObsidianConfigError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

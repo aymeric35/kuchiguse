@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Output Japonais — Cockpit Local</title>
+  <title>Japanese Output — Local Cockpit</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -35,9 +35,7 @@
       --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     html, body {
       margin: 0;
@@ -49,9 +47,7 @@
       min-height: 100vh;
     }
 
-    .hidden {
-      display: none !important;
-    }
+    .hidden { display: none !important; }
 
     .jp {
       font-family: var(--font-jp);
@@ -69,7 +65,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
       margin-bottom: 20px;
     }
@@ -107,21 +103,61 @@
       color: var(--text-muted);
     }
 
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .active-cluster-badge {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 0.84rem;
+      padding: 6px 13px;
+      font-size: 0.82rem;
       color: var(--text-muted);
     }
 
     .active-cluster-badge strong {
       color: var(--text);
       font-weight: 600;
+    }
+
+    /* Language Switcher */
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn:hover {
+      color: var(--text);
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #fff;
     }
 
     /* Stepper */
@@ -188,9 +224,7 @@
       color: #fff;
     }
 
-    .step-meta {
-      min-width: 0;
-    }
+    .step-meta { min-width: 0; }
 
     .step-title {
       display: block;
@@ -241,10 +275,7 @@
       color: #bbf7d0;
     }
 
-    .banner-title {
-      font-weight: 700;
-      margin-bottom: 3px;
-    }
+    .banner-title { font-weight: 700; margin-bottom: 3px; }
 
     .banner-close {
       background: transparent;
@@ -257,9 +288,7 @@
       padding: 0 4px;
     }
 
-    .banner-close:hover {
-      opacity: 1;
-    }
+    .banner-close:hover { opacity: 1; }
 
     /* Cards & Layout */
     .card {
@@ -280,24 +309,9 @@
       margin-bottom: 16px;
     }
 
-    .card h2 {
-      margin: 0 0 4px;
-      font-size: 1.15rem;
-      font-weight: 700;
-    }
-
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 0.98rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .subtitle {
-      margin: 0;
-      font-size: 0.88rem;
-      color: var(--text-muted);
-    }
+    .card h2 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; }
+    .card h3 { margin: 0 0 8px; font-size: 0.98rem; font-weight: 600; color: var(--text); }
+    .subtitle { margin: 0; font-size: 0.88rem; color: var(--text-muted); }
 
     /* Buttons */
     .btn {
@@ -381,10 +395,7 @@
       color: var(--text);
     }
 
-    .btn-lg {
-      padding: 13px 22px;
-      font-size: 0.98rem;
-    }
+    .btn-lg { padding: 13px 22px; font-size: 0.98rem; }
 
     .btn-row {
       display: flex;
@@ -416,9 +427,7 @@
       flex-shrink: 0;
     }
 
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* Cluster Grid */
     .cluster-grid {
@@ -461,10 +470,7 @@
       gap: 8px;
     }
 
-    .cluster-title {
-      font-weight: 700;
-      font-size: 0.96rem;
-    }
+    .cluster-title { font-weight: 700; font-size: 0.96rem; }
 
     .badge {
       display: inline-flex;
@@ -478,35 +484,12 @@
       border: 1px solid rgba(148, 163, 184, 0.2);
     }
 
-    .badge-accent {
-      background: var(--accent-soft);
-      color: #c7d2fe;
-      border-color: rgba(99, 102, 241, 0.35);
-    }
+    .badge-accent { background: var(--accent-soft); color: #c7d2fe; border-color: rgba(99, 102, 241, 0.35); }
+    .badge-amber { background: var(--amber-soft); color: #fde68a; border-color: rgba(245, 158, 11, 0.35); }
+    .badge-green { background: var(--green-soft); color: #a7f3d0; border-color: rgba(16, 185, 129, 0.35); }
+    .badge-cyan { background: var(--cyan-soft); color: #bae6fd; border-color: rgba(56, 189, 248, 0.35); }
 
-    .badge-amber {
-      background: var(--amber-soft);
-      color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.35);
-    }
-
-    .badge-green {
-      background: var(--green-soft);
-      color: #a7f3d0;
-      border-color: rgba(16, 185, 129, 0.35);
-    }
-
-    .badge-cyan {
-      background: var(--cyan-soft);
-      color: #bae6fd;
-      border-color: rgba(56, 189, 248, 0.35);
-    }
-
-    .forms-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .forms-list { display: flex; flex-wrap: wrap; gap: 6px; }
 
     .form-chip {
       font-family: var(--font-jp);
@@ -545,11 +528,7 @@
       margin-bottom: 4px;
     }
 
-    .decision-rule-text {
-      font-size: 0.95rem;
-      color: var(--text);
-      font-family: var(--font-jp);
-    }
+    .decision-rule-text { font-size: 0.95rem; color: var(--text); font-family: var(--font-jp); }
 
     /* Drill Arena */
     .drill-controls {
@@ -603,13 +582,8 @@
       color: var(--cyan);
     }
 
-    .drill-timer-num.urgent {
-      color: var(--amber);
-    }
-
-    .drill-timer-num.done {
-      color: var(--red);
-    }
+    .drill-timer-num.urgent { color: var(--amber); }
+    .drill-timer-num.done { color: var(--red); }
 
     .progress-track {
       height: 8px;
@@ -627,9 +601,7 @@
       transition: width 0.1s linear;
     }
 
-    .progress-fill.urgent {
-      background: linear-gradient(90deg, var(--amber), var(--red));
-    }
+    .progress-fill.urgent { background: linear-gradient(90deg, var(--amber), var(--red)); }
 
     .drill-prompt {
       font-size: 1.2rem;
@@ -656,11 +628,7 @@
       color: #ecfdf5;
     }
 
-    .drill-explanation {
-      font-size: 0.92rem;
-      color: #cbd5e1;
-      margin: 0;
-    }
+    .drill-explanation { font-size: 0.92rem; color: #cbd5e1; margin: 0; }
 
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
@@ -668,9 +636,7 @@
     }
 
     /* Forms & Inputs */
-    .field {
-      margin-bottom: 16px;
-    }
+    .field { margin-bottom: 16px; }
 
     .field label {
       display: block;
@@ -680,11 +646,7 @@
       margin-bottom: 6px;
     }
 
-    .field-hint {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 5px;
-    }
+    .field-hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 5px; }
 
     input[type="text"], textarea {
       width: 100%;
@@ -704,22 +666,10 @@
       box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
     }
 
-    textarea {
-      min-height: 105px;
-      resize: vertical;
-    }
+    textarea { min-height: 105px; resize: vertical; }
+    textarea.jp { font-size: 1.05rem; line-height: 1.7; }
 
-    textarea.jp {
-      font-size: 1.05rem;
-      line-height: 1.7;
-    }
-
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-top: 8px;
-    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 
     .quick-chip {
       background: rgba(255, 255, 255, 0.05);
@@ -762,20 +712,9 @@
       margin-bottom: 14px;
     }
 
-    .rec-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
+    .rec-status { display: inline-flex; align-items: center; gap: 9px; font-size: 0.9rem; font-weight: 600; }
 
-    .rec-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--text-dim);
-    }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--text-dim); }
 
     .rec-dot.live {
       background: var(--red);
@@ -789,12 +728,7 @@
       100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
 
-    .rec-timer {
-      font-family: var(--font-mono);
-      font-size: 1.65rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-    }
+    .rec-timer { font-family: var(--font-mono); font-size: 1.65rem; font-weight: 700; letter-spacing: 0.03em; }
 
     .meter-track {
       height: 8px;
@@ -812,17 +746,8 @@
       transition: width 0.06s linear;
     }
 
-    .audio-playback {
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-
-    audio {
-      width: 100%;
-      height: 40px;
-      margin-top: 6px;
-    }
+    .audio-playback { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    audio { width: 100%; height: 40px; margin-top: 6px; }
 
     /* Feedback Display */
     .native-box {
@@ -867,10 +792,7 @@
       border-radius: 6px;
     }
 
-    .diff-arrow {
-      color: var(--text-dim);
-      font-weight: 700;
-    }
+    .diff-arrow { color: var(--text-dim); font-weight: 700; }
 
     .diff-corr {
       color: #6ee7b7;
@@ -880,21 +802,9 @@
       border-radius: 6px;
     }
 
-    .error-reason {
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      margin: 0;
-    }
-
-    .missed-list {
-      margin: 0;
-      padding-left: 20px;
-      color: #e2e8f0;
-    }
-
-    .missed-list li {
-      margin-bottom: 6px;
-    }
+    .error-reason { font-size: 0.88rem; color: var(--text-muted); margin: 0; }
+    .missed-list { margin: 0; padding-left: 20px; color: #e2e8f0; }
+    .missed-list li { margin-bottom: 6px; }
 
     /* Take 2 Blind Focus Mode */
     .take2-focus-card {
@@ -972,29 +882,13 @@
       letter-spacing: 0.05em;
     }
 
-    .summary-tile-value {
-      font-size: 0.94rem;
-      font-weight: 600;
-      margin-top: 4px;
-    }
-
-    .divider {
-      height: 1px;
-      background: var(--border);
-      margin: 18px 0;
-    }
+    .summary-tile-value { font-size: 0.94rem; font-weight: 600; margin-top: 4px; }
+    .divider { height: 1px; background: var(--border); margin: 18px 0; }
 
     @media (max-width: 760px) {
-      .stepper {
-        grid-template-columns: repeat(2, 1fr);
-      }
-      .drill-natural-jp {
-        font-size: 1.2rem;
-      }
-      .keyword-pill-lg {
-        font-size: 1.1rem;
-        padding: 9px 14px;
-      }
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+      .drill-natural-jp { font-size: 1.2rem; }
+      .keyword-pill-lg { font-size: 1.1rem; padding: 9px 14px; }
     }
   </style>
 </head>
@@ -1005,50 +899,54 @@
       <div class="brand">
         <div class="brand-mark">出</div>
         <div>
-          <h1>Cockpit Output Japonais</h1>
-          <p>Protocole oral en 3 boucles · Whisper local + Gemini + Obsidian</p>
+          <h1 data-i18n="appTitle">Japanese Output Cockpit</h1>
+          <p data-i18n="appSubtitle">3-loop spoken protocol · Local Whisper + Gemini + Obsidian</p>
         </div>
       </div>
-      <div class="btn-row" style="gap: 8px;">
+      <div class="topbar-right">
         <div id="activeModelBadge" class="active-cluster-badge hidden">
-          <span>Modèle :</span>
+          <span data-i18n="modelLabel">Model:</span>
           <strong id="activeModelBadgeName">—</strong>
         </div>
         <div id="activeClusterBadge" class="active-cluster-badge hidden">
-          <span>Cluster :</span>
+          <span data-i18n="clusterLabel">Cluster:</span>
           <strong id="activeClusterBadgeTitle">—</strong>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" id="langBtnEn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" id="langBtnFr" data-lang="fr">FR</button>
         </div>
       </div>
     </header>
 
     <!-- 4-Step Stepper -->
-    <nav class="stepper" aria-label="Étapes de la session">
+    <nav class="stepper" aria-label="Session steps">
       <button type="button" class="step-pill active" data-step="1" id="stepper-1">
         <span class="step-num">1</span>
         <span class="step-meta">
-          <span class="step-title">Decision Drill</span>
-          <span class="step-sub">6 cartes · réflexe</span>
+          <span class="step-title" data-i18n="step1NavTitle">Decision Drill</span>
+          <span class="step-sub" data-i18n="step1NavSub">6 cards · reflex</span>
         </span>
       </button>
       <button type="button" class="step-pill" data-step="2" id="stepper-2">
         <span class="step-num">2</span>
         <span class="step-meta">
-          <span class="step-title">Prise 1 & Audit</span>
-          <span class="step-sub">90s + auto-audit</span>
+          <span class="step-title" data-i18n="step2NavTitle">Take 1 & Audit</span>
+          <span class="step-sub" data-i18n="step2NavSub">90s + self-audit</span>
         </span>
       </button>
       <button type="button" class="step-pill" data-step="3" id="stepper-3">
         <span class="step-num">3</span>
         <span class="step-meta">
-          <span class="step-title">Feedback & Prise 2</span>
-          <span class="step-sub">60s sans correction</span>
+          <span class="step-title" data-i18n="step3NavTitle">Feedback & Take 2</span>
+          <span class="step-sub" data-i18n="step3NavSub">60s blind recall</span>
         </span>
       </button>
       <button type="button" class="step-pill" data-step="4" id="stepper-4">
         <span class="step-num">4</span>
         <span class="step-meta">
-          <span class="step-title">Mission & Obsidian</span>
-          <span class="step-sub">Tâche 24h + export</span>
+          <span class="step-title" data-i18n="step4NavTitle">Mission & Obsidian</span>
+          <span class="step-sub" data-i18n="step4NavSub">24h task + export</span>
         </span>
       </button>
     </nav>
@@ -1056,55 +954,55 @@
     <!-- Config Warning Banner -->
     <div id="configBanner" class="banner banner-warn hidden" role="status">
       <div>
-        <div class="banner-title">Configuration .env incomplète</div>
+        <div class="banner-title" data-i18n="configWarnTitle">Incomplete .env configuration</div>
         <div id="configBannerText"></div>
       </div>
-      <button type="button" class="banner-close" id="closeConfigBanner" aria-label="Fermer">&times;</button>
+      <button type="button" class="banner-close" id="closeConfigBanner" aria-label="Close">&times;</button>
     </div>
 
     <!-- Global Error Banner -->
     <div id="errorBanner" class="banner banner-error hidden" role="alert">
       <div>
-        <div class="banner-title" id="errorBannerTitle">Erreur</div>
+        <div class="banner-title" id="errorBannerTitle">Error</div>
         <div id="errorBannerMessage"></div>
       </div>
-      <button type="button" class="banner-close" id="closeErrorBanner" aria-label="Fermer">&times;</button>
+      <button type="button" class="banner-close" id="closeErrorBanner" aria-label="Close">&times;</button>
     </div>
 
     <!-- ======================================================
-         ÉTAPE 1 — DECISION DRILL (5 min)
+         STEP 1 — DECISION DRILL (5 min)
          ====================================================== -->
     <section id="step-1" class="step-view">
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Étape 1 — Decision Drill (5 min)</h2>
-            <p class="subtitle">Choisis un cluster (trié du moins pratiqué au plus pratiqué) puis enchaîne 6 décisions rapides.</p>
+            <h2 data-i18n="step1Heading">Step 1 — Decision Drill (5 min)</h2>
+            <p class="subtitle" data-i18n="step1Desc">Pick a cluster (sorted from least to most practiced), then run through 6 rapid nuance decisions.</p>
           </div>
-          <button type="button" class="btn btn-ghost" id="btnRefreshClusters">↻ Actualiser</button>
+          <button type="button" class="btn btn-ghost" id="btnRefreshClusters" data-i18n="refreshBtn">↻ Refresh</button>
         </div>
 
-        <div id="clustersLoading" class="subtitle" style="margin-bottom: 14px;">Chargement des clusters...</div>
+        <div id="clustersLoading" class="subtitle" style="margin-bottom: 14px;" data-i18n="loadingClusters">Loading clusters...</div>
         <div id="clusterGrid" class="cluster-grid"></div>
 
         <div id="selectedClusterRuleBox" class="decision-rule-box hidden">
-          <div class="decision-rule-label">Règle de décision du cluster</div>
+          <div class="decision-rule-label" data-i18n="decisionRuleLabel">Cluster Decision Rule</div>
           <div id="selectedClusterRuleText" class="decision-rule-text"></div>
         </div>
 
         <div class="drill-controls">
           <div class="duration-control">
-            <label for="drillSecondsInput">Chrono par carte :</label>
+            <label for="drillSecondsInput" data-i18n="timerPerCardLabel">Timer per card:</label>
             <input type="number" id="drillSecondsInput" min="2" max="15" value="4" />
-            <span>secondes</span>
+            <span data-i18n="secondsUnit">seconds</span>
           </div>
           <div class="btn-row">
             <button type="button" class="btn btn-primary" id="btnGenerateDrill" disabled>
               <span class="spinner hidden" id="drillSpinner"></span>
-              <span id="btnGenerateDrillLabel">Générer le drill (6 cartes)</span>
+              <span id="btnGenerateDrillLabel" data-i18n="generateDrillBtn">Generate Drill (6 cards)</span>
             </button>
-            <button type="button" class="btn" id="btnSkipToStep2" disabled>
-              Passer à la Prise 1 →
+            <button type="button" class="btn" id="btnSkipToStep2" disabled data-i18n="skipToTake1Btn">
+              Skip to Take 1 →
             </button>
           </div>
         </div>
@@ -1113,8 +1011,8 @@
         <div id="drillArena" class="drill-arena hidden">
           <div class="drill-top">
             <div>
-              <span class="badge badge-accent" id="drillProgressBadge">Carte 1 / 6</span>
-              <span class="badge" id="drillStatusBadge" style="margin-left: 6px;">Réflexion</span>
+              <span class="badge badge-accent" id="drillProgressBadge">Card 1 / 6</span>
+              <span class="badge" id="drillStatusBadge" style="margin-left: 6px;">Decide fast!</span>
             </div>
             <div class="drill-timer-num" id="drillTimerDisplay">4.0s</div>
           </div>
@@ -1136,78 +1034,73 @@
           <div class="btn-row" style="justify-content: space-between;">
             <div class="btn-row">
               <button type="button" class="btn btn-primary" id="btnDrillAction">
-                <span id="btnDrillActionLabel">Révéler la réponse</span>
-                <kbd>Espace</kbd>
+                <span id="btnDrillActionLabel">Reveal Answer</span>
+                <kbd id="kbdSpaceDrill">Space</kbd>
               </button>
-              <button type="button" class="btn btn-ghost" id="btnDrillRestartCard" title="Relancer le chrono sur cette carte">
-                ↻ Chrono <kbd>R</kbd>
+              <button type="button" class="btn btn-ghost" id="btnDrillRestartCard">
+                <span data-i18n="restartTimerBtn">↻ Timer</span> <kbd>R</kbd>
               </button>
             </div>
-            <button type="button" class="btn btn-ghost" id="btnDrillToStep2Now">
-              Terminer le drill → Étape 2
+            <button type="button" class="btn btn-ghost" id="btnDrillToStep2Now" data-i18n="finishDrillEarlyBtn">
+              End drill → Step 2
             </button>
           </div>
         </div>
 
         <!-- Drill Done Panel -->
         <div id="drillDonePanel" class="drill-arena hidden" style="text-align: center;">
-          <h3 style="font-size: 1.15rem; margin-bottom: 6px;">Decision Drill terminé !</h3>
-          <p class="subtitle" style="margin-bottom: 18px;">Tu as passé les 6 scénarios. Enchaîne immédiatement avec ton monologue de 90 secondes.</p>
+          <h3 style="font-size: 1.15rem; margin-bottom: 6px;" data-i18n="drillDoneTitle">Decision Drill complete!</h3>
+          <p class="subtitle" style="margin-bottom: 18px;" data-i18n="drillDoneDesc">You finished all 6 scenarios. Jump straight into your 90-second monologue.</p>
           <div class="btn-row" style="justify-content: center;">
-            <button type="button" class="btn btn-primary btn-lg" id="btnGoStep2AfterDrill">
-              Passer à l'Étape 2 : Prise 1 →
+            <button type="button" class="btn btn-primary btn-lg" id="btnGoStep2AfterDrill" data-i18n="goStep2Btn">
+              Go to Step 2: Take 1 →
             </button>
-            <button type="button" class="btn" id="btnReplayDrill">Rejouer les 6 cartes</button>
-            <button type="button" class="btn btn-ghost" id="btnRegenerateDrill">Générer 6 nouvelles cartes</button>
+            <button type="button" class="btn" id="btnReplayDrill" data-i18n="replayDrillBtn">Replay 6 cards</button>
+            <button type="button" class="btn btn-ghost" id="btnRegenerateDrill" data-i18n="regenDrillBtn">Generate 6 new cards</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ======================================================
-         ÉTAPE 2 — PRISE 1 & DOUBLE AUDIT
+         STEP 2 — TAKE 1 & DOUBLE AUDIT
          ====================================================== -->
     <section id="step-2" class="step-view hidden">
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Étape 2 — Prise 1 (90s) & Double Audit</h2>
-            <p class="subtitle">Parle librement sur un sujet réel du jour, réécoute ta voix, puis note ton auto-audit avant l'analyse IA.</p>
+            <h2 data-i18n="step2Heading">Step 2 — Take 1 (90s) & Self-Audit</h2>
+            <p class="subtitle" data-i18n="step2Desc">Speak freely on a real topic from your day, listen back to your voice, then write your self-audit before AI analysis.</p>
           </div>
-          <button type="button" class="btn btn-ghost" id="btnBackToStep1">← Retour Drill</button>
+          <button type="button" class="btn btn-ghost" id="btnBackToStep1" data-i18n="backToDrillBtn">← Back to Drill</button>
         </div>
 
-        <!-- Reminder of selected cluster -->
         <div class="decision-rule-box">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
-            <div class="decision-rule-label" style="margin:0;">Cluster actif : <span id="step2ClusterTitle"></span></div>
+            <div class="decision-rule-label" style="margin:0;">
+              <span data-i18n="activeClusterPrefix">Active cluster:</span> <span id="step2ClusterTitle"></span>
+            </div>
             <div class="forms-list" id="step2ClusterForms"></div>
           </div>
           <div id="step2ClusterRule" class="decision-rule-text"></div>
         </div>
 
-        <!-- Topic input -->
         <div class="field">
-          <label for="topicInput">Sujet réel du jour</label>
+          <label for="topicInput" data-i18n="topicLabel">Today's real topic</label>
           <input
             type="text"
             id="topicInput"
-            placeholder="Ex: Ce qui s'est passé au travail aujourd'hui, un resto testé hier, mes plans du week-end..."
+            data-i18n-placeholder="topicPlaceholder"
+            placeholder="e.g., What happened at work today, a restaurant I tried, my weekend plans..."
           />
-          <div class="chip-row">
-            <button type="button" class="quick-chip" data-topic="Ce qui m'a marqué aujourd'hui au travail ou dans ma journée">Journée / travail</button>
-            <button type="button" class="quick-chip" data-topic="Un restaurant, plat ou café que j'ai essayé récemment">Resto / nourriture</button>
-            <button type="button" class="quick-chip" data-topic="Un film, une série ou un livre que j'ai regardé récemment">Film / série</button>
-            <button type="button" class="quick-chip" data-topic="Mes plans pour ce week-end et la météo prévue">Plans du week-end</button>
-          </div>
+          <div class="chip-row" id="topicChipsRow"></div>
         </div>
 
-        <!-- Take 1 Recorder -->
         <div class="recorder-box" id="take1RecorderBox">
           <div class="recorder-header">
             <div class="rec-status">
               <span class="rec-dot" id="take1RecDot"></span>
-              <span id="take1RecStatusText">Prêt à enregistrer (Prise 1 · 90s max)</span>
+              <span id="take1RecStatusText">Ready to record (Take 1 · 90s max)</span>
             </div>
             <div class="rec-timer" id="take1Timer">01:30</div>
           </div>
@@ -1218,95 +1111,93 @@
 
           <div class="btn-row">
             <button type="button" class="btn btn-primary btn-lg" id="btnTake1Record">
-              <span id="btnTake1RecordLabel">Enregistrer Prise 1</span>
-              <kbd>Espace</kbd>
+              <span id="btnTake1RecordLabel">Record Take 1</span>
+              <kbd id="kbdSpaceTake1">Space</kbd>
             </button>
             <span id="take1TranscribingBadge" class="badge badge-cyan hidden" style="padding: 7px 12px; font-size: 0.82rem;">
               <span class="spinner" style="margin-right: 7px;"></span>
-              Transcription Whisper locale en cours (le 1er lancement charge le modèle)...
+              <span data-i18n="transcribingTake1">Local Whisper transcription in progress (first run loads the model)...</span>
             </span>
           </div>
 
           <div id="take1AudioPlayback" class="audio-playback hidden">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <span style="font-size:0.84rem; font-weight:600; color:var(--text-muted);">
-                Réécoute ta Prise 1 :
+              <span style="font-size:0.84rem; font-weight:600; color:var(--text-muted);" data-i18n="listenTake1Label">
+                Listen back to Take 1:
               </span>
-              <span id="take1ListenedBadge" class="badge hidden">✓ Écoutée</span>
+              <span id="take1ListenedBadge" class="badge hidden" data-i18n="listenedBadge">✓ Listened</span>
             </div>
             <audio id="take1AudioEl" controls></audio>
           </div>
         </div>
 
-        <!-- Transcript Take 1 -->
         <div class="field">
-          <label for="transcriptTake1Input">Transcription Prise 1 (Whisper)</label>
+          <label for="transcriptTake1Input" data-i18n="transcriptTake1Label">Take 1 Transcript (Whisper)</label>
           <textarea
             id="transcriptTake1Input"
             class="jp"
-            placeholder="La transcription japonaise apparaîtra automatiquement ici après l'enregistrement (modifiable si besoin)."
+            data-i18n-placeholder="transcriptTake1Placeholder"
+            placeholder="Your Japanese transcript will appear here automatically after recording (editable if needed)."
           ></textarea>
         </div>
 
-        <!-- Self-audit -->
         <div class="field">
-          <label for="selfAuditInput">Mon auto-audit (avant le feedback IA)</label>
+          <label for="selfAuditInput" data-i18n="selfAuditLabel">My Self-Audit (before AI feedback)</label>
           <textarea
             id="selfAuditInput"
-            placeholder="En te réécoutant : où as-tu hésité ? Quel mot ou particule t'a manqué ? Quelle forme du cluster aurais-tu dû choisir ?"
+            data-i18n-placeholder="selfAuditPlaceholder"
+            placeholder="While listening back: where did you hesitate? Which words or particles were missing? Which cluster form should you have picked?"
           ></textarea>
-          <div class="field-hint" id="auditNudgeHint">
-            Astuce : réécoute ton audio et note au moins 1 ou 2 blocages — le bouton « Analyser avec l'IA » sera mis en avant juste après.
-          </div>
+          <div class="field-hint" id="auditNudgeHint"></div>
         </div>
 
         <div class="btn-row" style="justify-content: flex-end;">
           <button type="button" class="btn btn-lg" id="btnAnalyzeFeedback" disabled>
             <span class="spinner hidden" id="feedbackSpinner"></span>
-            <span id="btnAnalyzeFeedbackLabel">Analyser avec l'IA</span>
+            <span id="btnAnalyzeFeedbackLabel">Analyze with AI</span>
           </button>
         </div>
       </div>
     </section>
 
     <!-- ======================================================
-         ÉTAPE 3 — FEEDBACK & PRISE 2 COMPRESSÉE
+         STEP 3 — FEEDBACK & COMPRESSED TAKE 2
          ====================================================== -->
     <section id="step-3" class="step-view hidden">
       <!-- Mode A: Feedback Consultation (completely hidden during Take 2) -->
       <div id="feedbackConsultView" class="card">
         <div class="card-header">
           <div>
-            <h2>Étape 3 — Feedback IA & Préparation Prise 2</h2>
-            <p class="subtitle">Lis le feedback, mémorise les 3–4 repères japonais, puis lance la Prise 2 en mode aveugle (60s).</p>
+            <h2 data-i18n="step3Heading">Step 3 — AI Feedback & Take 2 Prep</h2>
+            <p class="subtitle" data-i18n="step3Desc">Review the feedback, memorize the 3–4 Japanese cues, then launch blind Take 2 (60s).</p>
           </div>
-          <button type="button" class="btn btn-ghost" id="btnBackToStep2">← Retour Prise 1</button>
+          <button type="button" class="btn btn-ghost" id="btnBackToStep2" data-i18n="backToTake1Btn">← Back to Take 1</button>
         </div>
 
         <div class="forms-list" id="feedbackCategoriesRow" style="margin-bottom: 16px;"></div>
 
-        <h3>Version orale naturelle</h3>
+        <h3 data-i18n="nativeVersionTitle">Natural Spoken Version</h3>
         <div class="native-box">
           <div id="feedbackNativeVersion" class="native-text"></div>
         </div>
 
-        <h3>Corrections de structure</h3>
+        <h3 data-i18n="structureErrorsTitle">Structural Corrections</h3>
         <div id="feedbackErrorsList" style="margin-bottom: 18px;"></div>
 
-        <h3>Opportunités manquées (cluster de la semaine)</h3>
+        <h3 data-i18n="missedOppTitle">Missed Opportunities (Weekly Cluster)</h3>
         <ul id="feedbackMissedList" class="missed-list" style="margin-bottom: 18px;"></ul>
 
         <div class="divider"></div>
 
-        <h3>Repères qui resteront affichés pour la Prise 2</h3>
+        <h3 data-i18n="take2CuesPreviewTitle">Cues that will remain visible for Take 2</h3>
         <div class="forms-list" id="feedbackKeywordsPreview" style="margin-bottom: 20px;"></div>
 
         <div class="btn-row" style="justify-content: space-between;">
-          <button type="button" class="btn btn-ghost" id="btnSkipTake2ToStep4">
-            Passer à l'Étape 4 sans Prise 2 →
+          <button type="button" class="btn btn-ghost" id="btnSkipTake2ToStep4" data-i18n="skipTake2Btn">
+            Skip to Step 4 without Take 2 →
           </button>
-          <button type="button" class="btn btn-primary-glow btn-lg" id="btnStartTake2Mode">
-            Lancer Prise 2 (60s) — Masquer la correction
+          <button type="button" class="btn btn-primary-glow btn-lg" id="btnStartTake2Mode" data-i18n="startTake2Btn">
+            Start Take 2 (60s) — Hide Correction
           </button>
         </div>
       </div>
@@ -1315,22 +1206,22 @@
       <div id="take2BlindView" class="card take2-focus-card hidden">
         <div class="card-header">
           <div>
-            <span class="badge badge-accent" style="margin-bottom: 8px;">Mode Prise 2 compressée · Correction masquée</span>
-            <h2>Reproduis ton monologue en 60 secondes</h2>
+            <span class="badge badge-accent" style="margin-bottom: 8px;" data-i18n="take2FocusBadge">Compressed Take 2 Mode · Correction Hidden</span>
+            <h2 data-i18n="take2FocusHeading">Re-deliver your monologue in 60 seconds</h2>
             <p class="subtitle" id="take2TopicReminder"></p>
           </div>
-          <button type="button" class="btn btn-ghost" id="btnExitTake2Mode">
-            Réafficher le feedback
+          <button type="button" class="btn btn-ghost" id="btnExitTake2Mode" data-i18n="showFeedbackAgainBtn">
+            Show feedback again
           </button>
         </div>
 
-        <div class="keywords-stage" id="take2KeywordsStage" aria-label="Mots-clés Prise 2"></div>
+        <div class="keywords-stage" id="take2KeywordsStage" aria-label="Take 2 Keywords"></div>
 
         <div class="recorder-box" id="take2RecorderBox">
           <div class="recorder-header">
             <div class="rec-status">
               <span class="rec-dot" id="take2RecDot"></span>
-              <span id="take2RecStatusText">Prêt pour la Prise 2 (60s max)</span>
+              <span id="take2RecStatusText">Ready for Take 2 (60s max)</span>
             </div>
             <div class="rec-timer" id="take2Timer">01:00</div>
           </div>
@@ -1341,18 +1232,18 @@
 
           <div class="btn-row">
             <button type="button" class="btn btn-primary btn-lg" id="btnTake2Record">
-              <span id="btnTake2RecordLabel">Enregistrer Prise 2</span>
-              <kbd>Espace</kbd>
+              <span id="btnTake2RecordLabel">Record Take 2</span>
+              <kbd id="kbdSpaceTake2">Space</kbd>
             </button>
             <span id="take2TranscribingBadge" class="badge badge-cyan hidden" style="padding: 7px 12px; font-size: 0.82rem;">
               <span class="spinner" style="margin-right: 7px;"></span>
-              Transcription Whisper de la Prise 2...
+              <span data-i18n="transcribingTake2">Transcribing Take 2 with Whisper...</span>
             </span>
           </div>
 
           <div id="take2AudioPlayback" class="audio-playback hidden">
-            <span style="font-size:0.84rem; font-weight:600; color:var(--text-muted);">
-              Audio Prise 2 :
+            <span style="font-size:0.84rem; font-weight:600; color:var(--text-muted);" data-i18n="take2AudioLabel">
+              Take 2 Audio:
             </span>
             <audio id="take2AudioEl" controls></audio>
           </div>
@@ -1360,66 +1251,66 @@
 
         <div id="take2ResultBlock" class="hidden">
           <div class="field">
-            <label for="transcriptTake2Input">Transcription Prise 2 (Whisper)</label>
+            <label for="transcriptTake2Input" data-i18n="transcriptTake2Label">Take 2 Transcript (Whisper)</label>
             <textarea id="transcriptTake2Input" class="jp"></textarea>
           </div>
         </div>
 
         <div class="btn-row" style="justify-content: flex-end; margin-top: 12px;">
-          <button type="button" class="btn btn-success btn-lg" id="btnGoStep4FromTake2">
-            Continuer vers Étape 4 : Mission 24h & Obsidian →
+          <button type="button" class="btn btn-success btn-lg" id="btnGoStep4FromTake2" data-i18n="goStep4FromTake2Btn">
+            Continue to Step 4: 24h Mission & Obsidian →
           </button>
         </div>
       </div>
     </section>
 
     <!-- ======================================================
-         ÉTAPE 4 — MISSION 24H & EXPORT OBSIDIAN
+         STEP 4 — 24H MISSION & OBSIDIAN EXPORT
          ====================================================== -->
     <section id="step-4" class="step-view hidden">
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Étape 4 — Mission 24h & Export Obsidian</h2>
-            <p class="subtitle">Valide ta tournure à réutiliser sous 24h puis exporte la note Markdown + audios dans ton coffre Obsidian.</p>
+            <h2 data-i18n="step4Heading">Step 4 — 24h Mission & Obsidian Export</h2>
+            <p class="subtitle" data-i18n="step4Desc">Confirm your target phrasing to use within 24h, then export the Markdown note + audio into your Obsidian vault.</p>
           </div>
-          <button type="button" class="btn btn-ghost" id="btnBackToStep3">← Retour Étape 3</button>
+          <button type="button" class="btn btn-ghost" id="btnBackToStep3" data-i18n="backToStep3Btn">← Back to Step 3</button>
         </div>
 
         <div class="summary-grid" id="sessionSummaryGrid"></div>
 
         <div class="field">
-          <label for="mission24hInput">Mission 24h (pré-remplie par l'IA, modifiable)</label>
+          <label for="mission24hInput" data-i18n="missionLabel">24h Mission (pre-filled by AI, editable)</label>
           <input
             type="text"
             id="mission24hInput"
             class="jp"
-            placeholder="Ex: 雨が降りそうだから傘を持っていく"
+            placeholder="e.g., 雨が降りそうだから傘を持っていく"
           />
           <div class="task-preview" id="missionTaskPreview">
-            - [ ] Placer « ... » dans une vraie conversation
+            - [ ] Use « ... » in a real conversation
           </div>
         </div>
 
         <div class="btn-row" style="justify-content: flex-end; margin-top: 18px;">
           <button type="button" class="btn btn-success btn-lg" id="btnSaveObsidian">
             <span class="spinner hidden" id="saveSpinner"></span>
-            <span id="btnSaveObsidianLabel">Sauvegarder dans Obsidian</span>
+            <span id="btnSaveObsidianLabel">Save to Obsidian</span>
           </button>
         </div>
 
         <!-- Export Success Panel -->
         <div id="exportSuccessPanel" class="banner banner-success hidden" style="margin-top: 20px; flex-direction: column; align-items: stretch;">
           <div>
-            <div class="banner-title">Session sauvegardée dans Obsidian !</div>
-            <div>Note Markdown créée :</div>
+            <div class="banner-title" data-i18n="exportSuccessTitle">Session saved to Obsidian!</div>
+            <div data-i18n="exportNoteCreatedLabel">Markdown note created:</div>
             <div class="export-result-path" id="exportNotePath"></div>
             <div id="exportAudioSummary" style="font-size: 0.86rem; margin-bottom: 6px;"></div>
             <div id="exportClusterSummary" style="font-size: 0.86rem; color: #86efac;"></div>
           </div>
           <div class="btn-row" style="margin-top: 12px;">
-            <button type="button" class="btn btn-primary" id="btnStartNewSession">
-              Démarrer une nouvelle session
+            <button type="button" class="btn btn-primary" id="btnStartNewSession" data-i18n="newSessionBtn">
+              Start a new session
             </button>
           </div>
         </div>
@@ -1432,14 +1323,364 @@
       "use strict";
 
       // ======================================================
-      // État global de la session
+      // i18n Dictionary (EN / FR)
+      // ======================================================
+      const I18N = {
+        en: {
+          pageTitle: "Japanese Output — Local Cockpit",
+          appTitle: "Japanese Output Cockpit",
+          appSubtitle: "3-loop spoken protocol · Local Whisper + Gemini + Obsidian",
+          modelLabel: "Model:",
+          clusterLabel: "Cluster:",
+          step1NavTitle: "Decision Drill",
+          step1NavSub: "6 cards · reflex",
+          step2NavTitle: "Take 1 & Audit",
+          step2NavSub: "90s + self-audit",
+          step3NavTitle: "Feedback & Take 2",
+          step3NavSub: "60s blind recall",
+          step4NavTitle: "Mission & Obsidian",
+          step4NavSub: "24h task + export",
+          configWarnTitle: "Incomplete .env configuration",
+          step1Heading: "Step 1 — Decision Drill (5 min)",
+          step1Desc: "Pick a cluster (sorted from least to most practiced), then run through 6 rapid nuance decisions.",
+          refreshBtn: "↻ Refresh",
+          loadingClusters: "Loading clusters...",
+          clustersLoadErr: "Failed to load clusters.",
+          decisionRuleLabel: "Cluster Decision Rule",
+          timerPerCardLabel: "Timer per card:",
+          secondsUnit: "seconds",
+          generateDrillBtn: "Generate Drill (6 cards)",
+          generatingDrillBtn: "Generating with Gemini...",
+          skipToTake1Btn: "Skip to Take 1 →",
+          spaceKey: "Space",
+          restartTimerBtn: "↻ Timer",
+          finishDrillEarlyBtn: "End drill → Step 2",
+          drillDoneTitle: "Decision Drill complete!",
+          drillDoneDesc: "You finished all 6 scenarios. Jump straight into your 90-second monologue.",
+          goStep2Btn: "Go to Step 2: Take 1 →",
+          replayDrillBtn: "Replay 6 cards",
+          regenDrillBtn: "Generate 6 new cards",
+          cardProgress: (i, n) => `Card ${i} / ${n}`,
+          drillDecideFast: "Decide fast!",
+          drillTimeUp: "Time's up",
+          drillRevealed: "Answer revealed",
+          revealAnswerBtn: "Reveal Answer",
+          nextCardBtn: "Next Card",
+          finishDrillBtn: "Finish Drill",
+          neverPracticed: "Never practiced",
+          lastPracticed: (d) => `Last: ${d}`,
+          sessionsCount: (n) => `${n} session${n === 1 ? "" : "s"}`,
+          step2Heading: "Step 2 — Take 1 (90s) & Self-Audit",
+          step2Desc: "Speak freely on a real topic from your day, listen back to your voice, then write your self-audit before AI analysis.",
+          backToDrillBtn: "← Back to Drill",
+          activeClusterPrefix: "Active cluster:",
+          topicLabel: "Today's real topic",
+          topicPlaceholder: "e.g., What happened at work today, a restaurant I tried, my weekend plans...",
+          topicChips: [
+            { label: "Work / my day", value: "Something notable that happened at work or in my day today" },
+            { label: "Food / restaurant", value: "A restaurant, dish, or cafe I tried recently" },
+            { label: "Movie / series", value: "A movie, TV show, or book I watched or read recently" },
+            { label: "Weekend plans", value: "My plans for this weekend and the weather forecast" },
+          ],
+          recReadyTake1: "Ready to record (Take 1 · 90s max)",
+          recReadyTake2: "Ready for Take 2 (60s max)",
+          recLive: (n) => `Recording in progress (Take ${n})...`,
+          recDone: (n) => `Recording finished (Take ${n})`,
+          recordTake1Btn: "Record Take 1",
+          reRecordTake1Btn: "Re-record Take 1",
+          recordTake2Btn: "Record Take 2",
+          reRecordTake2Btn: "Re-record Take 2",
+          stopAndTranscribeBtn: "Stop & Transcribe",
+          transcribingTake1: "Local Whisper transcription in progress (first run loads the model)...",
+          transcribingTake2: "Transcribing Take 2 with Whisper...",
+          listenTake1Label: "Listen back to Take 1:",
+          listenedBadge: "✓ Listened",
+          transcriptTake1Label: "Take 1 Transcript (Whisper)",
+          transcriptTake1Placeholder: "Your Japanese transcript will appear here automatically after recording (editable if needed).",
+          selfAuditLabel: "My Self-Audit (before AI feedback)",
+          selfAuditPlaceholder: "While listening back: where did you hesitate? Which words or particles were missing? Which cluster form should you have picked?",
+          auditNudgeBefore: "Tip: listen back to your audio and jot down 1–2 blocks — the 'Analyze with AI' button will highlight right after.",
+          auditNudgeReady: "Great! You're ready to run the contrastive analysis with Gemini.",
+          analyzeBtn: "Analyze with AI",
+          analyzingBtn: "Analyzing with Gemini...",
+          step3Heading: "Step 3 — AI Feedback & Take 2 Prep",
+          step3Desc: "Review the feedback, memorize the 3–4 Japanese cues, then launch blind Take 2 (60s).",
+          backToTake1Btn: "← Back to Take 1",
+          noMajorCategory: "No major error category",
+          nativeVersionTitle: "Natural Spoken Version",
+          structureErrorsTitle: "Structural Corrections",
+          noStructureErrors: "No major structural errors found — great fluency!",
+          missedOppTitle: "Missed Opportunities (Weekly Cluster)",
+          noMissedOpp: "You made good use of this week's cluster.",
+          take2CuesPreviewTitle: "Cues that will remain visible for Take 2",
+          skipTake2Btn: "Skip to Step 4 without Take 2 →",
+          startTake2Btn: "Start Take 2 (60s) — Hide Correction",
+          take2FocusBadge: "Compressed Take 2 Mode · Correction Hidden",
+          take2FocusHeading: "Re-deliver your monologue in 60 seconds",
+          showFeedbackAgainBtn: "Show feedback again",
+          take2TopicPrefix: (t) => `Topic: ${t}`,
+          take2TopicFallback: "Re-deliver your monologue using only these cues (without reading the correction).",
+          take2NoKeywords: "No specific keywords — re-deliver freely in 60s.",
+          take2AudioLabel: "Take 2 Audio:",
+          transcriptTake2Label: "Take 2 Transcript (Whisper)",
+          goStep4FromTake2Btn: "Continue to Step 4: 24h Mission & Obsidian →",
+          step4Heading: "Step 4 — 24h Mission & Obsidian Export",
+          step4Desc: "Confirm your target phrasing to use within 24h, then export the Markdown note + audio into your Obsidian vault.",
+          backToStep3Btn: "← Back to Step 3",
+          summaryCluster: "Cluster",
+          summaryTake1: "Take 1 (90s)",
+          summaryTake2: "Take 2 (60s)",
+          summaryAxes: "Focus Areas",
+          completedLabel: "✓ Completed",
+          notDoneLabel: "Not completed",
+          noneLabel: "None",
+          missionLabel: "24h Mission (pre-filled by AI, editable)",
+          missionTaskTpl: (v) => `- [ ] Use « ${v} » in a real conversation`,
+          saveObsidianBtn: "Save to Obsidian",
+          savingObsidianBtn: "Exporting to Obsidian...",
+          exportSuccessTitle: "Session saved to Obsidian!",
+          exportNoteCreatedLabel: "Markdown note created:",
+          exportAudioSaved: (conv, files) => `Saved audio (${conv}): ${files}`,
+          exportConvMp3: "converted to .mp3 via ffmpeg",
+          exportConvRaw: "copied in raw format (fallback without ffmpeg)",
+          exportNoAudio: "No audio file attached to this session.",
+          exportClusterUpdated: (title, count, date) => `Cluster '${title}' updated: ${count} session(s), last practiced on ${date}.`,
+          newSessionBtn: "Start a new session",
+          errTitle: "Error",
+          errServerUnreachable: "Cannot reach the local server (check that uvicorn is running on 127.0.0.1:8000).",
+          errStopRecFirst: "Stop the active recording before switching steps.",
+          errRecActiveTitle: "Recording active",
+          errSelectCluster: "Select a cluster in Step 1 first.",
+          errClusterRequiredTitle: "Cluster required",
+          errNeedFeedback: "Run the AI analysis in Step 2 first to view feedback.",
+          errAnalysisReqTitle: "Analysis required",
+          errNeedFeedbackExport: "Complete Take 1 and AI analysis before exporting to Obsidian.",
+          errFeedbackReqTitle: "Feedback required",
+          errDrillFailedTitle: "Decision Drill generation failed",
+          errNoCards: "No cards were generated by Gemini.",
+          errNoMicApi: "Your browser does not support microphone capture (MediaDevices unavailable). Use Chrome/Edge/Firefox on http://127.0.0.1:8000.",
+          errMicUnavailableTitle: "Microphone unavailable",
+          errMicDenied: "Microphone access was denied or no mic was found. Allow microphone permission in your browser and try again.",
+          errMicTitle: "Microphone error",
+          errRecorderStart: (m) => `Unable to start audio recorder: ${m}`,
+          errEmptyAudio: "No audio data captured. Please try again.",
+          errEmptyAudioTitle: "Empty audio",
+          errTranscribeTitle: (n) => `Take ${n} transcription error`,
+          errEmptyTranscript: "Record or enter Take 1 before requesting AI feedback.",
+          errEmptyTranscriptTitle: "Empty transcript",
+          errFeedbackTitle: "AI analysis error",
+          errStopBeforeExitTake2: "Stop recording before leaving Take 2 mode.",
+          errSaveObsidianTitle: "Obsidian export failed",
+          errLoadClustersTitle: "Failed to load clusters",
+          categoryLabels: {
+            "particules": "particles",
+            "conjugaison": "conjugation",
+            "choix-nuance": "nuance choice",
+            "calque-fr": "literal translation",
+            "registre": "register",
+            "vocabulaire": "vocabulary",
+          },
+          builtinClusters: {
+            "supposition-ouidire": {
+              title: "Supposition & Hearsay",
+              decision_rule: "Direct visual impression (そう) / casual observation (みたい) / hearsay (らしい) / reasoned deduction (ようだ)",
+            },
+            "but-changement": {
+              title: "Purpose, Effort & Change",
+              decision_rule: "Controllable intentional goal (ために) / non-volitional goal or target state (ように) / acquired change (ようになる) / conscious habit or effort (ようにする)",
+            },
+            "cause-consequence": {
+              title: "Cause, Reason & Consequence",
+              decision_rule: "Direct/subjective reason (から) / objective & softer reason (ので) / negative cause or blame (せいで) / positive cause or credit (おかげで)",
+            },
+            "donner-recevoir": {
+              title: "Giving, Receiving & Favors",
+              decision_rule: "I do for someone (てあげる) / someone kindly does for me (てくれる) / I receive a favor (てもらう) / humble polite version (ていただく)",
+            },
+            "condition-hypothese": {
+              title: "Conditionals & Hypotheses",
+              decision_rule: "Versatile / once X happens (たら) / general logical condition (ば) / automatic consequence (と) / reacting to context or someone's statement (なら)",
+            },
+          },
+        },
+        fr: {
+          pageTitle: "Output Japonais — Cockpit Local",
+          appTitle: "Cockpit Output Japonais",
+          appSubtitle: "Protocole oral en 3 boucles · Whisper local + Gemini + Obsidian",
+          modelLabel: "Modèle :",
+          clusterLabel: "Cluster :",
+          step1NavTitle: "Decision Drill",
+          step1NavSub: "6 cartes · réflexe",
+          step2NavTitle: "Prise 1 & Audit",
+          step2NavSub: "90s + auto-audit",
+          step3NavTitle: "Feedback & Prise 2",
+          step3NavSub: "60s sans correction",
+          step4NavTitle: "Mission & Obsidian",
+          step4NavSub: "Tâche 24h + export",
+          configWarnTitle: "Configuration .env incomplète",
+          step1Heading: "Étape 1 — Decision Drill (5 min)",
+          step1Desc: "Choisis un cluster (trié du moins pratiqué au plus pratiqué) puis enchaîne 6 décisions rapides.",
+          refreshBtn: "↻ Actualiser",
+          loadingClusters: "Chargement des clusters...",
+          clustersLoadErr: "Erreur lors du chargement des clusters.",
+          decisionRuleLabel: "Règle de décision du cluster",
+          timerPerCardLabel: "Chrono par carte :",
+          secondsUnit: "secondes",
+          generateDrillBtn: "Générer le drill (6 cartes)",
+          generatingDrillBtn: "Génération par Gemini...",
+          skipToTake1Btn: "Passer à la Prise 1 →",
+          spaceKey: "Espace",
+          restartTimerBtn: "↻ Chrono",
+          finishDrillEarlyBtn: "Terminer le drill → Étape 2",
+          drillDoneTitle: "Decision Drill terminé !",
+          drillDoneDesc: "Tu as passé les 6 scénarios. Enchaîne immédiatement avec ton monologue de 90 secondes.",
+          goStep2Btn: "Passer à l'Étape 2 : Prise 1 →",
+          replayDrillBtn: "Rejouer les 6 cartes",
+          regenDrillBtn: "Générer 6 nouvelles cartes",
+          cardProgress: (i, n) => `Carte ${i} / ${n}`,
+          drillDecideFast: "Décide vite !",
+          drillTimeUp: "Temps écoulé",
+          drillRevealed: "Réponse révélée",
+          revealAnswerBtn: "Révéler la réponse",
+          nextCardBtn: "Carte suivante",
+          finishDrillBtn: "Terminer le drill",
+          neverPracticed: "Jamais pratiqué",
+          lastPracticed: (d) => `Dernière : ${d}`,
+          sessionsCount: (n) => `${n} session(s)`,
+          step2Heading: "Étape 2 — Prise 1 (90s) & Double Audit",
+          step2Desc: "Parle librement sur un sujet réel du jour, réécoute ta voix, puis note ton auto-audit avant l'analyse IA.",
+          backToDrillBtn: "← Retour Drill",
+          activeClusterPrefix: "Cluster actif :",
+          topicLabel: "Sujet réel du jour",
+          topicPlaceholder: "Ex: Ce qui s'est passé au travail aujourd'hui, un resto testé hier, mes plans du week-end...",
+          topicChips: [
+            { label: "Journée / travail", value: "Ce qui m'a marqué aujourd'hui au travail ou dans ma journée" },
+            { label: "Resto / nourriture", value: "Un restaurant, plat ou café que j'ai essayé récemment" },
+            { label: "Film / série", value: "Un film, une série ou un livre que j'ai regardé récemment" },
+            { label: "Plans du week-end", value: "Mes plans pour ce week-end et la météo prévue" },
+          ],
+          recReadyTake1: "Prêt à enregistrer (Prise 1 · 90s max)",
+          recReadyTake2: "Prêt pour la Prise 2 (60s max)",
+          recLive: (n) => `Enregistrement en cours (Prise ${n})...`,
+          recDone: (n) => `Enregistrement terminé (Prise ${n})`,
+          recordTake1Btn: "Enregistrer Prise 1",
+          reRecordTake1Btn: "Ré-enregistrer Prise 1",
+          recordTake2Btn: "Enregistrer Prise 2",
+          reRecordTake2Btn: "Ré-enregistrer Prise 2",
+          stopAndTranscribeBtn: "Arrêter & Transcrire",
+          transcribingTake1: "Transcription Whisper locale en cours (le 1er lancement charge le modèle)...",
+          transcribingTake2: "Transcription Whisper de la Prise 2...",
+          listenTake1Label: "Réécoute ta Prise 1 :",
+          listenedBadge: "✓ Écoutée",
+          transcriptTake1Label: "Transcription Prise 1 (Whisper)",
+          transcriptTake1Placeholder: "La transcription japonaise apparaîtra automatiquement ici après l'enregistrement (modifiable si besoin).",
+          selfAuditLabel: "Mon auto-audit (avant le feedback IA)",
+          selfAuditPlaceholder: "En te réécoutant : où as-tu hésité ? Quel mot ou particule t'a manqué ? Quelle forme du cluster aurais-tu dû choisir ?",
+          auditNudgeBefore: "Astuce : réécoute ton audio et note au moins 1 ou 2 blocages — le bouton « Analyser avec l'IA » sera mis en avant juste après.",
+          auditNudgeReady: "Parfait ! Tu peux maintenant lancer l'analyse contrastive avec Gemini.",
+          analyzeBtn: "Analyser avec l'IA",
+          analyzingBtn: "Analyse Gemini en cours...",
+          step3Heading: "Étape 3 — Feedback IA & Préparation Prise 2",
+          step3Desc: "Lis le feedback, mémorise les 3–4 repères japonais, puis lance la Prise 2 en mode aveugle (60s).",
+          backToTake1Btn: "← Retour Prise 1",
+          noMajorCategory: "Aucune catégorie d'erreur majeure",
+          nativeVersionTitle: "Version orale naturelle",
+          structureErrorsTitle: "Corrections de structure",
+          noStructureErrors: "Aucune erreur structurelle majeure relevée — belle fluidité !",
+          missedOppTitle: "Opportunités manquées (cluster de la semaine)",
+          noMissedOpp: "Tu as bien exploité le cluster de la semaine.",
+          take2CuesPreviewTitle: "Repères qui resteront affichés pour la Prise 2",
+          skipTake2Btn: "Passer à l'Étape 4 sans Prise 2 →",
+          startTake2Btn: "Lancer Prise 2 (60s) — Masquer la correction",
+          take2FocusBadge: "Mode Prise 2 compressée · Correction masquée",
+          take2FocusHeading: "Reproduis ton monologue en 60 secondes",
+          showFeedbackAgainBtn: "Réafficher le feedback",
+          take2TopicPrefix: (t) => `Sujet : ${t}`,
+          take2TopicFallback: "Reformule ton monologue en utilisant uniquement ces repères (sans relire la correction).",
+          take2NoKeywords: "Aucun mot-clé spécifique — reformule librement en 60s.",
+          take2AudioLabel: "Audio Prise 2 :",
+          transcriptTake2Label: "Transcription Prise 2 (Whisper)",
+          goStep4FromTake2Btn: "Continuer vers Étape 4 : Mission 24h & Obsidian →",
+          step4Heading: "Étape 4 — Mission 24h & Export Obsidian",
+          step4Desc: "Valide ta tournure à réutiliser sous 24h puis exporte la note Markdown + audios dans ton coffre Obsidian.",
+          backToStep3Btn: "← Retour Étape 3",
+          summaryCluster: "Cluster",
+          summaryTake1: "Prise 1 (90s)",
+          summaryTake2: "Prise 2 (60s)",
+          summaryAxes: "Axes détectés",
+          completedLabel: "✓ Complétée",
+          notDoneLabel: "Non effectuée",
+          noneLabel: "Aucun",
+          missionLabel: "Mission 24h (pré-remplie par l'IA, modifiable)",
+          missionTaskTpl: (v) => `- [ ] Placer « ${v} » dans une vraie conversation`,
+          saveObsidianBtn: "Sauvegarder dans Obsidian",
+          savingObsidianBtn: "Export vers Obsidian...",
+          exportSuccessTitle: "Session sauvegardée dans Obsidian !",
+          exportNoteCreatedLabel: "Note Markdown créée :",
+          exportAudioSaved: (conv, files) => `Audios sauvegardés (${conv}) : ${files}`,
+          exportConvMp3: "convertis en .mp3 via ffmpeg",
+          exportConvRaw: "copiés en format brut (fallback sans ffmpeg)",
+          exportNoAudio: "Aucun fichier audio associé à cette session.",
+          exportClusterUpdated: (title, count, date) => `Cluster « ${title} » mis à jour : ${count} session(s), dernière pratique le ${date}.`,
+          newSessionBtn: "Démarrer une nouvelle session",
+          errTitle: "Erreur",
+          errServerUnreachable: "Impossible de joindre le serveur local (vérifiez qu'uvicorn est bien lancé sur 127.0.0.1:8000).",
+          errStopRecFirst: "Arrêtez l'enregistrement en cours avant de changer d'étape.",
+          errRecActiveTitle: "Enregistrement actif",
+          errSelectCluster: "Sélectionnez d'abord un cluster à l'Étape 1.",
+          errClusterRequiredTitle: "Cluster requis",
+          errNeedFeedback: "Lancez d'abord l'analyse IA à l'Étape 2 pour consulter le feedback.",
+          errAnalysisReqTitle: "Analyse requise",
+          errNeedFeedbackExport: "Terminez d'abord la Prise 1 et l'analyse IA avant d'exporter dans Obsidian.",
+          errFeedbackReqTitle: "Feedback requis",
+          errDrillFailedTitle: "Échec de génération du Decision Drill",
+          errNoCards: "Aucune carte n'a été générée par Gemini.",
+          errNoMicApi: "Votre navigateur ne supporte pas la capture microphone (MediaDevices indisponible). Utilisez Chrome/Edge/Firefox sur http://127.0.0.1:8000.",
+          errMicUnavailableTitle: "Microphone indisponible",
+          errMicDenied: "Accès au microphone refusé ou introuvable. Autorisez le micro dans votre navigateur puis réessayez.",
+          errMicTitle: "Erreur microphone",
+          errRecorderStart: (m) => `Impossible de démarrer l'enregistreur audio : ${m}`,
+          errEmptyAudio: "Aucune donnée audio capturée. Réessayez.",
+          errEmptyAudioTitle: "Audio vide",
+          errTranscribeTitle: (n) => `Erreur transcription Prise ${n}`,
+          errEmptyTranscript: "Enregistre ou saisis d'abord ta Prise 1 avant de demander un feedback.",
+          errEmptyTranscriptTitle: "Transcription vide",
+          errFeedbackTitle: "Erreur lors de l'analyse IA",
+          errStopBeforeExitTake2: "Arrêtez l'enregistrement avant de quitter le mode Prise 2.",
+          errSaveObsidianTitle: "Échec de sauvegarde Obsidian",
+          errLoadClustersTitle: "Chargement des clusters",
+          categoryLabels: {
+            "particules": "particules",
+            "conjugaison": "conjugaison",
+            "choix-nuance": "choix-nuance",
+            "calque-fr": "calque-fr",
+            "registre": "registre",
+            "vocabulaire": "vocabulaire",
+          },
+          builtinClusters: {},
+        },
+      };
+
+      const savedLang = (() => {
+        try {
+          const v = localStorage.getItem("jp_output_lang");
+          return v === "fr" || v === "en" ? v : "en";
+        } catch (_) {
+          return "en";
+        }
+      })();
+
+      // ======================================================
+      // Global Session State
       // ======================================================
       const state = {
+        lang: savedLang,
         currentStep: 1,
         clusters: [],
         selectedCluster: null,
+        lastConfigStatus: null,
 
-        // Étape 1 — Drill
+        // Step 1 — Drill
         drillCards: [],
         drillIndex: 0,
         drillRevealed: false,
@@ -1448,35 +1689,165 @@
         drillTimerId: null,
         drillCompleted: false,
 
-        // Étape 2 — Prise 1 & Audit
+        // Step 2 — Take 1 & Audit
         topic: "",
         tempAudioIdTake1: null,
         audioUrlTake1: null,
         transcriptTake1: "",
         selfAudit: "",
         take1Listened: false,
+        take1HasRecorded: false,
 
-        // Étape 3 — Feedback & Prise 2
+        // Step 3 — Feedback & Take 2
         feedback: null,
         take2BlindMode: false,
         tempAudioIdTake2: null,
         audioUrlTake2: null,
         transcriptTake2: "",
+        take2HasRecorded: false,
 
-        // Étape 4 — Mission & Export
+        // Step 4 — Mission & Export
         mission24h: "",
         sessionSaved: false,
+        lastExportResult: null,
 
-        // Audio recorder partagé (un seul enregistrement à la fois)
-        activeRecorder: null, // { take: 1|2, mediaRecorder, stream, audioCtx, rafId, timerId, remainingSec, chunks }
+        // Shared Audio Recorder
+        activeRecorder: null,
         primaryModel: null,
+        lastModelUsed: null,
         busy: false,
       };
 
       const $ = (id) => document.getElementById(id);
+      const t = (key) => I18N[state.lang][key];
+
+      function clusterTitle(cluster) {
+        if (!cluster) return "—";
+        const mapped = I18N[state.lang].builtinClusters[cluster.id];
+        return (mapped && mapped.title) || cluster.title;
+      }
+
+      function clusterRule(cluster) {
+        if (!cluster) return "";
+        const mapped = I18N[state.lang].builtinClusters[cluster.id];
+        return (mapped && mapped.decision_rule) || cluster.decision_rule;
+      }
+
+      function categoryLabel(cat) {
+        return (I18N[state.lang].categoryLabels && I18N[state.lang].categoryLabels[cat]) || cat;
+      }
 
       // ======================================================
-      // Helpers UI & Erreurs
+      // Language Application (EN / FR)
+      // ======================================================
+      function setLanguage(lang) {
+        if (lang !== "en" && lang !== "fr") return;
+        state.lang = lang;
+        try { localStorage.setItem("jp_output_lang", lang); } catch (_) {}
+        applyLanguage();
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = state.lang;
+        document.title = t("pageTitle");
+
+        $("langBtnEn").classList.toggle("active", state.lang === "en");
+        $("langBtnFr").classList.toggle("active", state.lang === "fr");
+
+        // Static i18n text nodes
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (typeof I18N[state.lang][key] === "string") {
+            el.textContent = I18N[state.lang][key];
+          }
+        });
+
+        // Placeholders
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+          const key = el.getAttribute("data-i18n-placeholder");
+          if (typeof I18N[state.lang][key] === "string") {
+            el.setAttribute("placeholder", I18N[state.lang][key]);
+          }
+        });
+
+        // Space key hints
+        $("kbdSpaceDrill").textContent = t("spaceKey");
+        $("kbdSpaceTake1").textContent = t("spaceKey");
+        $("kbdSpaceTake2").textContent = t("spaceKey");
+
+        // Dynamic quick-topic chips
+        const chipsRow = $("topicChipsRow");
+        chipsRow.innerHTML = "";
+        t("topicChips").forEach((chip) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quick-chip";
+          btn.textContent = chip.label;
+          btn.addEventListener("click", () => {
+            $("topicInput").value = chip.value;
+            state.topic = chip.value;
+          });
+          chipsRow.appendChild(btn);
+        });
+
+        // Re-render dynamic widgets
+        renderConfigBanner();
+        if (state.lastModelUsed) updateActiveModelBadge(state.lastModelUsed);
+
+        if (state.clusters.length > 0) {
+          renderClusterGrid();
+        }
+        if (state.selectedCluster) {
+          $("activeClusterBadgeTitle").textContent = clusterTitle(state.selectedCluster);
+          $("selectedClusterRuleText").textContent = clusterRule(state.selectedCluster);
+          syncStep2ClusterHeader();
+        }
+
+        // Update drill dynamic labels if visible
+        if (!$("drillArena").classList.contains("hidden") && state.drillCards.length > 0) {
+          $("drillProgressBadge").textContent = t("cardProgress")(state.drillIndex + 1, state.drillCards.length);
+          if (!state.drillRevealed) {
+            $("drillStatusBadge").textContent = t("drillDecideFast");
+            $("btnDrillActionLabel").textContent = t("revealAnswerBtn");
+          } else {
+            $("drillStatusBadge").textContent = state.drillRemainingMs <= 0 ? t("drillTimeUp") : t("drillRevealed");
+            const isLast = state.drillIndex >= state.drillCards.length - 1;
+            $("btnDrillActionLabel").textContent = isLast ? t("finishDrillBtn") : t("nextCardBtn");
+          }
+        }
+
+        // Recorder idle/active labels
+        if (!state.activeRecorder) {
+          $("take1RecStatusText").textContent = state.take1HasRecorded ? t("recDone")(1) : t("recReadyTake1");
+          $("btnTake1RecordLabel").textContent = state.take1HasRecorded ? t("reRecordTake1Btn") : t("recordTake1Btn");
+          $("take2RecStatusText").textContent = state.take2HasRecorded ? t("recDone")(2) : t("recReadyTake2");
+          $("btnTake2RecordLabel").textContent = state.take2HasRecorded ? t("reRecordTake2Btn") : t("recordTake2Btn");
+        } else {
+          const n = state.activeRecorder.take;
+          $(n === 1 ? "take1RecStatusText" : "take2RecStatusText").textContent = t("recLive")(n);
+          $(n === 1 ? "btnTake1RecordLabel" : "btnTake2RecordLabel").textContent = t("stopAndTranscribeBtn");
+        }
+
+        if (!state.busy) {
+          $("btnGenerateDrillLabel").textContent = t("generateDrillBtn");
+          $("btnAnalyzeFeedbackLabel").textContent = t("analyzeBtn");
+          $("btnSaveObsidianLabel").textContent = t("saveObsidianBtn");
+        }
+
+        updateAnalyzeButtonEmphasis();
+        if (state.feedback) {
+          renderStep3();
+          renderStep4();
+        } else {
+          updateMissionPreview();
+        }
+        if (state.lastExportResult) {
+          renderExportSuccess(state.lastExportResult);
+        }
+      }
+
+      // ======================================================
+      // Helpers UI & Errors
       // ======================================================
       function escapeHtml(str) {
         return String(str ?? "")
@@ -1487,8 +1858,8 @@
           .replace(/'/g, "&#39;");
       }
 
-      function showError(message, title = "Erreur") {
-        $("errorBannerTitle").textContent = title;
+      function showError(message, title = null) {
+        $("errorBannerTitle").textContent = title || t("errTitle");
         $("errorBannerMessage").textContent = message;
         $("errorBanner").classList.remove("hidden");
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1512,21 +1883,17 @@
             headers: { "Content-Type": "application/json", ...(options.headers || {}) },
             ...options,
           });
-        } catch (err) {
-          throw new Error("Impossible de joindre le serveur local (vérifiez qu'uvicorn est bien lancé sur 127.0.0.1:8000).");
+        } catch (_) {
+          throw new Error(t("errServerUnreachable"));
         }
 
         let data = null;
-        try {
-          data = await resp.json();
-        } catch (_) {
-          // Réponse non JSON
-        }
+        try { data = await resp.json(); } catch (_) {}
 
         if (!resp.ok) {
           const detail = data && data.detail
             ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail))
-            : `Erreur HTTP ${resp.status}`;
+            : `HTTP ${resp.status}`;
           throw new Error(detail);
         }
 
@@ -1539,6 +1906,7 @@
 
       function updateActiveModelBadge(modelName) {
         if (!modelName) return;
+        state.lastModelUsed = modelName;
         const isFallback = state.primaryModel && modelName !== state.primaryModel;
         $("activeModelBadgeName").textContent = isFallback ? `${modelName} (fallback)` : modelName;
         $("activeModelBadge").classList.remove("hidden");
@@ -1546,23 +1914,23 @@
       }
 
       // ======================================================
-      // Navigation entre étapes
+      // Step Navigation
       // ======================================================
       function goToStep(stepNumber) {
         if (state.activeRecorder) {
-          showError("Arrêtez l'enregistrement en cours avant de changer d'étape.", "Enregistrement actif");
+          showError(t("errStopRecFirst"), t("errRecActiveTitle"));
           return;
         }
         if (stepNumber > 1 && !state.selectedCluster) {
-          showError("Sélectionnez d'abord un cluster à l'Étape 1.", "Cluster requis");
+          showError(t("errSelectCluster"), t("errClusterRequiredTitle"));
           return;
         }
         if (stepNumber === 3 && !state.feedback) {
-          showError("Lancez d'abord l'analyse IA à l'Étape 2 pour consulter le feedback.", "Analyse requise");
+          showError(t("errNeedFeedback"), t("errAnalysisReqTitle"));
           return;
         }
         if (stepNumber === 4 && !state.feedback) {
-          showError("Terminez d'abord la Prise 1 et l'analyse IA avant d'exporter dans Obsidian.", "Feedback requis");
+          showError(t("errNeedFeedbackExport"), t("errFeedbackReqTitle"));
           return;
         }
 
@@ -1604,34 +1972,42 @@
       }
 
       // ======================================================
-      // Chargement config & clusters
+      // Config & Clusters
       // ======================================================
+      function renderConfigBanner() {
+        const cfg = state.lastConfigStatus;
+        if (!cfg) return;
+        const issues = [];
+        if (cfg.gemini && !cfg.gemini.configured) {
+          const msg = state.lang === "en" ? (cfg.gemini.issue_en || cfg.gemini.issue) : cfg.gemini.issue;
+          if (msg) issues.push(msg);
+        }
+        if (cfg.obsidian && !cfg.obsidian.configured) {
+          const list = state.lang === "en" ? (cfg.obsidian.issues_en || cfg.obsidian.issues) : cfg.obsidian.issues;
+          if (Array.isArray(list)) issues.push(...list);
+        }
+        if (issues.length > 0) {
+          $("configBannerText").innerHTML = issues.map((msg) => `• ${escapeHtml(msg)}`).join("<br />");
+          $("configBanner").classList.remove("hidden");
+        } else {
+          $("configBanner").classList.add("hidden");
+        }
+      }
+
       async function loadConfigStatus() {
         try {
           const cfg = await apiJson("/api/config/status");
-          const issues = [];
+          state.lastConfigStatus = cfg;
           if (cfg.gemini && cfg.gemini.model) {
             state.primaryModel = cfg.gemini.model;
             updateActiveModelBadge(cfg.gemini.model);
           }
-          if (cfg.gemini && !cfg.gemini.configured && cfg.gemini.issue) {
-            issues.push(cfg.gemini.issue);
-          }
-          if (cfg.obsidian && !cfg.obsidian.configured && Array.isArray(cfg.obsidian.issues)) {
-            issues.push(...cfg.obsidian.issues);
-          }
-          if (issues.length > 0) {
-            $("configBannerText").innerHTML = issues.map((msg) => `• ${escapeHtml(msg)}`).join("<br />");
-            $("configBanner").classList.remove("hidden");
-          } else {
-            $("configBanner").classList.add("hidden");
-          }
-        } catch (_) {
-          // Non bloquant
-        }
+          renderConfigBanner();
+        } catch (_) {}
       }
 
       async function loadClusters() {
+        $("clustersLoading").textContent = t("loadingClusters");
         $("clustersLoading").classList.remove("hidden");
         try {
           const clusters = await apiJson("/api/clusters");
@@ -1645,17 +2021,17 @@
           }
           renderClusterGrid();
         } catch (err) {
-          $("clustersLoading").textContent = "Erreur lors du chargement des clusters.";
-          showError(err.message, "Chargement des clusters");
+          $("clustersLoading").textContent = t("clustersLoadErr");
+          showError(err.message, t("errLoadClustersTitle"));
         }
       }
 
       function selectCluster(cluster) {
         state.selectedCluster = cluster;
-        $("activeClusterBadgeTitle").textContent = cluster.title;
+        $("activeClusterBadgeTitle").textContent = clusterTitle(cluster);
         $("activeClusterBadge").classList.remove("hidden");
 
-        $("selectedClusterRuleText").textContent = cluster.decision_rule;
+        $("selectedClusterRuleText").textContent = clusterRule(cluster);
         $("selectedClusterRuleBox").classList.remove("hidden");
 
         $("btnGenerateDrill").disabled = false;
@@ -1673,19 +2049,19 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `cluster-card${isSelected ? " selected" : ""}`;
-          const lastLabel = cluster.last_practiced ? `Dernière : ${cluster.last_practiced}` : "Jamais pratiqué";
+          const lastLabel = cluster.last_practiced ? t("lastPracticed")(cluster.last_practiced) : t("neverPracticed");
           const formsHtml = (cluster.forms || [])
             .map((f) => `<span class="form-chip">${escapeHtml(f)}</span>`)
             .join("");
 
           btn.innerHTML = `
             <div class="cluster-card-top">
-              <span class="cluster-title">${escapeHtml(cluster.title)}</span>
+              <span class="cluster-title">${escapeHtml(clusterTitle(cluster))}</span>
               <span class="badge">${escapeHtml(cluster.level || "")}</span>
             </div>
             <div class="forms-list">${formsHtml}</div>
             <div class="cluster-stats">
-              <span>${Number(cluster.sessions_count || 0)} session(s)</span>
+              <span>${escapeHtml(t("sessionsCount")(Number(cluster.sessions_count || 0)))}</span>
               <span>${escapeHtml(lastLabel)}</span>
             </div>
           `;
@@ -1698,7 +2074,7 @@
       }
 
       // ======================================================
-      // ÉTAPE 1 — Decision Drill
+      // STEP 1 — Decision Drill
       // ======================================================
       function stopDrillTimer() {
         if (state.drillTimerId !== null) {
@@ -1720,15 +2096,18 @@
         state.busy = true;
         $("btnGenerateDrill").disabled = true;
         $("drillSpinner").classList.remove("hidden");
-        $("btnGenerateDrillLabel").textContent = "Génération par Gemini...";
+        $("btnGenerateDrillLabel").textContent = t("generatingDrillBtn");
 
         try {
           const data = await apiJson("/api/drill/generate", {
             method: "POST",
-            body: JSON.stringify({ cluster_id: state.selectedCluster.id }),
+            body: JSON.stringify({
+              cluster_id: state.selectedCluster.id,
+              lang: state.lang,
+            }),
           });
           if (!Array.isArray(data.cards) || data.cards.length === 0) {
-            throw new Error("Aucune carte n'a été générée par Gemini.");
+            throw new Error(t("errNoCards"));
           }
           state.drillCards = data.cards;
           state.drillIndex = 0;
@@ -1737,12 +2116,12 @@
           $("drillArena").classList.remove("hidden");
           showDrillCard(0);
         } catch (err) {
-          showError(err.message, "Échec de génération du Decision Drill");
+          showError(err.message, t("errDrillFailedTitle"));
         } finally {
           state.busy = false;
           $("btnGenerateDrill").disabled = false;
           $("drillSpinner").classList.add("hidden");
-          $("btnGenerateDrillLabel").textContent = "Générer le drill (6 cartes)";
+          $("btnGenerateDrillLabel").textContent = t("generateDrillBtn");
         }
       }
 
@@ -1754,12 +2133,12 @@
         state.drillRemainingMs = state.drillSecondsPerCard * 1000;
 
         const card = state.drillCards[index];
-        $("drillProgressBadge").textContent = `Carte ${index + 1} / ${state.drillCards.length}`;
-        $("drillStatusBadge").textContent = "Décide vite !";
+        $("drillProgressBadge").textContent = t("cardProgress")(index + 1, state.drillCards.length);
+        $("drillStatusBadge").textContent = t("drillDecideFast");
         $("drillStatusBadge").className = "badge badge-amber";
         $("drillContextFr").textContent = card.context_fr;
         $("drillAnswerBox").classList.add("hidden");
-        $("btnDrillActionLabel").textContent = "Révéler la réponse";
+        $("btnDrillActionLabel").textContent = t("revealAnswerBtn");
 
         updateDrillTimerUi();
 
@@ -1803,11 +2182,11 @@
         $("drillExplanationFr").textContent = card.explanation_fr;
         $("drillAnswerBox").classList.remove("hidden");
 
-        $("drillStatusBadge").textContent = fromTimeout ? "Temps écoulé" : "Réponse révélée";
+        $("drillStatusBadge").textContent = fromTimeout ? t("drillTimeUp") : t("drillRevealed");
         $("drillStatusBadge").className = "badge badge-green";
 
         const isLast = state.drillIndex >= state.drillCards.length - 1;
-        $("btnDrillActionLabel").textContent = isLast ? "Terminer le drill" : "Carte suivante";
+        $("btnDrillActionLabel").textContent = isLast ? t("finishDrillBtn") : t("nextCardBtn");
       }
 
       function handleDrillPrimaryAction() {
@@ -1846,9 +2225,7 @@
 
       async function toggleRecording(takeNumber, maxSeconds) {
         if (state.activeRecorder) {
-          if (state.activeRecorder.take === takeNumber) {
-            stopRecording();
-          }
+          if (state.activeRecorder.take === takeNumber) stopRecording();
           return;
         }
         await startRecording(takeNumber, maxSeconds);
@@ -1857,21 +2234,15 @@
       async function startRecording(takeNumber, maxSeconds) {
         clearError();
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showError(
-            "Votre navigateur ne supporte pas la capture microphone (MediaDevices indisponible). Utilisez Chrome/Edge/Firefox sur http://127.0.0.1:8000.",
-            "Microphone indisponible"
-          );
+          showError(t("errNoMicApi"), t("errMicUnavailableTitle"));
           return;
         }
 
         let stream;
         try {
           stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        } catch (err) {
-          showError(
-            "Accès au microphone refusé ou introuvable. Autorisez le micro dans votre navigateur puis réessayez.",
-            "Erreur microphone"
-          );
+        } catch (_) {
+          showError(t("errMicDenied"), t("errMicTitle"));
           return;
         }
 
@@ -1881,8 +2252,8 @@
         try {
           mediaRecorder = new MediaRecorder(stream, options);
         } catch (err) {
-          stream.getTracks().forEach((t) => t.stop());
-          showError(`Impossible de démarrer l'enregistreur audio : ${err.message}`, "Erreur MediaRecorder");
+          stream.getTracks().forEach((tr) => tr.stop());
+          showError(t("errRecorderStart")(err.message), "MediaRecorder");
           return;
         }
 
@@ -1891,7 +2262,6 @@
           if (ev.data && ev.data.size > 0) chunks.push(ev.data);
         };
 
-        // Visualiseur niveau micro via Web Audio API
         let audioCtx = null;
         let rafId = null;
         const meterEl = $(takeNumber === 1 ? "take1Meter" : "take2Meter");
@@ -1921,9 +2291,7 @@
             };
             rafId = requestAnimationFrame(drawLevel);
           }
-        } catch (_) {
-          // Visualiseur optionnel
-        }
+        } catch (_) {}
 
         const box = $(takeNumber === 1 ? "take1RecorderBox" : "take2RecorderBox");
         const dot = $(takeNumber === 1 ? "take1RecDot" : "take2RecDot");
@@ -1934,10 +2302,10 @@
 
         box.classList.add("recording");
         dot.classList.add("live");
-        statusText.textContent = `Enregistrement en cours (Prise ${takeNumber})...`;
+        statusText.textContent = t("recLive")(takeNumber);
         btn.classList.remove("btn-primary");
         btn.classList.add("btn-danger");
-        btnLabel.textContent = "Arrêter & Transcrire";
+        btnLabel.textContent = t("stopAndTranscribeBtn");
 
         let remainingSec = maxSeconds;
         timerEl.textContent = formatMMSS(remainingSec);
@@ -1945,9 +2313,7 @@
         const timerId = setInterval(() => {
           remainingSec -= 1;
           timerEl.textContent = formatMMSS(remainingSec);
-          if (remainingSec <= 0) {
-            stopRecording();
-          }
+          if (remainingSec <= 0) stopRecording();
         }, 1000);
 
         state.activeRecorder = {
@@ -1964,11 +2330,11 @@
 
         mediaRecorder.onstop = () => {
           const rec = state.activeRecorder;
-          cleanupRecorderUi(takeNumber, maxSeconds);
+          cleanupRecorderUi(takeNumber);
           state.activeRecorder = null;
 
           if (!rec || rec.chunks.length === 0) {
-            showError("Aucune donnée audio capturée. Réessayez.", "Audio vide");
+            showError(t("errEmptyAudio"), t("errEmptyAudioTitle"));
             return;
           }
           const blob = new Blob(rec.chunks, { type: rec.mimeType });
@@ -1983,16 +2349,17 @@
         if (!rec) return;
         clearInterval(rec.timerId);
         if (rec.rafId) cancelAnimationFrame(rec.rafId);
-        if (rec.audioCtx) {
-          rec.audioCtx.close().catch(() => {});
-        }
+        if (rec.audioCtx) rec.audioCtx.close().catch(() => {});
         if (rec.mediaRecorder && rec.mediaRecorder.state !== "inactive") {
           rec.mediaRecorder.stop();
         }
-        rec.stream.getTracks().forEach((t) => t.stop());
+        rec.stream.getTracks().forEach((tr) => tr.stop());
       }
 
-      function cleanupRecorderUi(takeNumber, maxSeconds) {
+      function cleanupRecorderUi(takeNumber) {
+        if (takeNumber === 1) state.take1HasRecorded = true;
+        else state.take2HasRecorded = true;
+
         const box = $(takeNumber === 1 ? "take1RecorderBox" : "take2RecorderBox");
         const dot = $(takeNumber === 1 ? "take1RecDot" : "take2RecDot");
         const statusText = $(takeNumber === 1 ? "take1RecStatusText" : "take2RecStatusText");
@@ -2003,14 +2370,13 @@
         box.classList.remove("recording");
         dot.classList.remove("live");
         meterEl.style.width = "0%";
-        statusText.textContent = `Enregistrement terminé (Prise ${takeNumber})`;
+        statusText.textContent = t("recDone")(takeNumber);
         btn.classList.remove("btn-danger");
         btn.classList.add("btn-primary");
-        btnLabel.textContent = takeNumber === 1 ? "Ré-enregistrer Prise 1" : "Ré-enregistrer Prise 2";
+        btnLabel.textContent = takeNumber === 1 ? t("reRecordTake1Btn") : t("reRecordTake2Btn");
       }
 
       async function handleRecordedBlob(takeNumber, blob, mimeType) {
-        // Lecteur audio local immédiat
         const objectUrl = URL.createObjectURL(blob);
         if (takeNumber === 1) {
           if (state.audioUrlTake1) URL.revokeObjectURL(state.audioUrlTake1);
@@ -2026,7 +2392,6 @@
           $("take2AudioPlayback").classList.remove("hidden");
         }
 
-        // Envoi vers /api/transcribe
         const badge = $(takeNumber === 1 ? "take1TranscribingBadge" : "take2TranscribingBadge");
         const recordBtn = $(takeNumber === 1 ? "btnTake1Record" : "btnTake2Record");
         badge.classList.remove("hidden");
@@ -2034,17 +2399,15 @@
 
         const ext = mimeType.includes("ogg") ? "ogg" : mimeType.includes("mp4") ? "m4a" : "webm";
         const formData = new FormData();
-        formData.append("audio", blob, `prise${takeNumber}.${ext}`);
+        formData.append("audio", blob, `take${takeNumber}.${ext}`);
 
         try {
           const resp = await fetch("/api/transcribe", { method: "POST", body: formData });
           let data = null;
-          try {
-            data = await resp.json();
-          } catch (_) {}
+          try { data = await resp.json(); } catch (_) {}
 
           if (!resp.ok) {
-            const detail = data && data.detail ? data.detail : `Erreur HTTP ${resp.status}`;
+            const detail = data && data.detail ? data.detail : `HTTP ${resp.status}`;
             throw new Error(detail);
           }
 
@@ -2061,7 +2424,7 @@
             updateStepperState();
           }
         } catch (err) {
-          showError(err.message, `Erreur transcription Prise ${takeNumber}`);
+          showError(err.message, t("errTranscribeTitle")(takeNumber));
         } finally {
           badge.classList.add("hidden");
           recordBtn.disabled = false;
@@ -2069,12 +2432,12 @@
       }
 
       // ======================================================
-      // ÉTAPE 2 — Helpers & Feedback IA
+      // STEP 2 — Helpers & AI Feedback
       // ======================================================
       function syncStep2ClusterHeader() {
         if (!state.selectedCluster) return;
-        $("step2ClusterTitle").textContent = `${state.selectedCluster.title} (${state.selectedCluster.level})`;
-        $("step2ClusterRule").textContent = state.selectedCluster.decision_rule;
+        $("step2ClusterTitle").textContent = `${clusterTitle(state.selectedCluster)} (${state.selectedCluster.level})`;
+        $("step2ClusterRule").textContent = clusterRule(state.selectedCluster);
         $("step2ClusterForms").innerHTML = (state.selectedCluster.forms || [])
           .map((f) => `<span class="form-chip">${escapeHtml(f)}</span>`)
           .join("");
@@ -2089,19 +2452,14 @@
         const shouldHighlight = hasTranscript && (hasAudit || state.take1Listened);
         btn.classList.toggle("btn-primary-glow", shouldHighlight);
         btn.classList.toggle("btn-primary", hasTranscript && !shouldHighlight);
-
-        if (shouldHighlight) {
-          $("auditNudgeHint").textContent = "Parfait ! Tu peux maintenant lancer l'analyse contrastive avec Gemini.";
-        } else {
-          $("auditNudgeHint").textContent = "Astuce : réécoute ton audio et note au moins 1 ou 2 blocages — le bouton « Analyser avec l'IA » sera mis en avant juste après.";
-        }
+        $("auditNudgeHint").textContent = shouldHighlight ? t("auditNudgeReady") : t("auditNudgeBefore");
       }
 
       async function requestFeedback() {
         if (!state.selectedCluster || state.busy) return;
         const transcript = $("transcriptTake1Input").value.trim();
         if (!transcript) {
-          showError("Enregistre ou saisis d'abord ta Prise 1 avant de demander un feedback.", "Transcription vide");
+          showError(t("errEmptyTranscript"), t("errEmptyTranscriptTitle"));
           return;
         }
 
@@ -2113,7 +2471,7 @@
         state.busy = true;
         $("btnAnalyzeFeedback").disabled = true;
         $("feedbackSpinner").classList.remove("hidden");
-        $("btnAnalyzeFeedbackLabel").textContent = "Analyse Gemini en cours...";
+        $("btnAnalyzeFeedbackLabel").textContent = t("analyzingBtn");
 
         try {
           const feedback = await apiJson("/api/feedback", {
@@ -2123,6 +2481,7 @@
               topic: state.topic,
               transcript_take1: state.transcriptTake1,
               self_audit: state.selfAudit,
+              lang: state.lang,
             }),
           });
           state.feedback = feedback;
@@ -2131,36 +2490,33 @@
           updateStepperState();
           goToStep(3);
         } catch (err) {
-          showError(err.message, "Erreur lors de l'analyse IA");
+          showError(err.message, t("errFeedbackTitle"));
         } finally {
           state.busy = false;
           $("feedbackSpinner").classList.add("hidden");
-          $("btnAnalyzeFeedbackLabel").textContent = "Analyser avec l'IA";
+          $("btnAnalyzeFeedbackLabel").textContent = t("analyzeBtn");
           updateAnalyzeButtonEmphasis();
         }
       }
 
       // ======================================================
-      // ÉTAPE 3 — Feedback & Prise 2 compressée
+      // STEP 3 — Feedback & Compressed Take 2
       // ======================================================
       function renderStep3() {
         const fb = state.feedback;
         if (!fb) return;
 
-        // Catégories d'erreurs
         const cats = fb.error_categories || [];
         $("feedbackCategoriesRow").innerHTML = cats.length
-          ? cats.map((c) => `<span class="badge badge-amber">${escapeHtml(c)}</span>`).join("")
-          : `<span class="badge badge-green">Aucune catégorie d'erreur majeure</span>`;
+          ? cats.map((c) => `<span class="badge badge-amber">${escapeHtml(categoryLabel(c))}</span>`).join("")
+          : `<span class="badge badge-green">${escapeHtml(t("noMajorCategory"))}</span>`;
 
-        // Native version
         $("feedbackNativeVersion").textContent = fb.native_version || "";
 
-        // Structure errors
         const errContainer = $("feedbackErrorsList");
         const errors = fb.structure_errors || [];
         if (errors.length === 0) {
-          errContainer.innerHTML = `<p class="subtitle">Aucune erreur structurelle majeure relevée — belle fluidité !</p>`;
+          errContainer.innerHTML = `<p class="subtitle">${escapeHtml(t("noStructureErrors"))}</p>`;
         } else {
           errContainer.innerHTML = errors
             .map(
@@ -2178,7 +2534,6 @@
             .join("");
         }
 
-        // Missed opportunities
         const missedEl = $("feedbackMissedList");
         const missed = Array.isArray(fb.missed_opportunities)
           ? fb.missed_opportunities
@@ -2187,9 +2542,8 @@
           : [];
         missedEl.innerHTML = missed.length
           ? missed.map((m) => `<li>${escapeHtml(m)}</li>`).join("")
-          : `<li class="subtitle">Tu as bien exploité le cluster de la semaine.</li>`;
+          : `<li class="subtitle">${escapeHtml(t("noMissedOpp"))}</li>`;
 
-        // Keywords preview & Take 2 blind stage
         const keywords = (fb.take2_keywords || []).slice(0, 4);
         $("feedbackKeywordsPreview").innerHTML = keywords
           .map((kw) => `<span class="form-chip" style="font-size:0.95rem; padding:5px 12px;">${escapeHtml(kw)}</span>`)
@@ -2197,23 +2551,22 @@
 
         $("take2KeywordsStage").innerHTML = keywords.length
           ? keywords.map((kw) => `<span class="keyword-pill-lg">${escapeHtml(kw)}</span>`).join("")
-          : `<span class="subtitle">Aucun mot-clé spécifique — reformule librement en 60s.</span>`;
+          : `<span class="subtitle">${escapeHtml(t("take2NoKeywords"))}</span>`;
 
         $("take2TopicReminder").textContent = state.topic
-          ? `Sujet : ${state.topic}`
-          : "Reformule ton monologue en utilisant uniquement ces repères (sans relire la correction).";
+          ? t("take2TopicPrefix")(state.topic)
+          : t("take2TopicFallback");
 
         applyStep3Submode();
       }
 
       function applyStep3Submode() {
-        // En mode Prise 2 : la correction est TOTALEMENT masquée
         $("feedbackConsultView").classList.toggle("hidden", state.take2BlindMode);
         $("take2BlindView").classList.toggle("hidden", !state.take2BlindMode);
       }
 
       // ======================================================
-      // ÉTAPE 4 — Mission 24h & Export Obsidian
+      // STEP 4 — 24h Mission & Obsidian Export
       // ======================================================
       function renderStep4() {
         const missionInput = $("mission24hInput");
@@ -2223,32 +2576,50 @@
         updateMissionPreview();
 
         const take2Done = Boolean(state.transcriptTake2.trim() || state.tempAudioIdTake2);
-        const cats = (state.feedback && state.feedback.error_categories) || [];
+        const cats = ((state.feedback && state.feedback.error_categories) || []).map(categoryLabel);
         $("sessionSummaryGrid").innerHTML = `
           <div class="summary-tile">
-            <div class="summary-tile-label">Cluster</div>
-            <div class="summary-tile-value">${escapeHtml(state.selectedCluster ? state.selectedCluster.title : "—")}</div>
+            <div class="summary-tile-label">${escapeHtml(t("summaryCluster"))}</div>
+            <div class="summary-tile-value">${escapeHtml(clusterTitle(state.selectedCluster))}</div>
           </div>
           <div class="summary-tile">
-            <div class="summary-tile-label">Prise 1 (90s)</div>
-            <div class="summary-tile-value" style="color:var(--green);">✓ Complétée</div>
+            <div class="summary-tile-label">${escapeHtml(t("summaryTake1"))}</div>
+            <div class="summary-tile-value" style="color:var(--green);">${escapeHtml(t("completedLabel"))}</div>
           </div>
           <div class="summary-tile">
-            <div class="summary-tile-label">Prise 2 (60s)</div>
+            <div class="summary-tile-label">${escapeHtml(t("summaryTake2"))}</div>
             <div class="summary-tile-value" style="color:${take2Done ? "var(--green)" : "var(--text-muted)"};">
-              ${take2Done ? "✓ Complétée" : "Non effectuée"}
+              ${escapeHtml(take2Done ? t("completedLabel") : t("notDoneLabel"))}
             </div>
           </div>
           <div class="summary-tile">
-            <div class="summary-tile-label">Axes détectés</div>
-            <div class="summary-tile-value">${escapeHtml(cats.length ? cats.join(", ") : "Aucun")}</div>
+            <div class="summary-tile-label">${escapeHtml(t("summaryAxes"))}</div>
+            <div class="summary-tile-value">${escapeHtml(cats.length ? cats.join(", ") : t("noneLabel"))}</div>
           </div>
         `;
       }
 
       function updateMissionPreview() {
         const val = $("mission24hInput").value.trim() || "...";
-        $("missionTaskPreview").textContent = `- [ ] Placer « ${val} » dans une vraie conversation`;
+        $("missionTaskPreview").textContent = t("missionTaskTpl")(val);
+      }
+
+      function renderExportSuccess(result) {
+        $("exportNotePath").textContent = result.note_path;
+        if (Array.isArray(result.audio_files) && result.audio_files.length > 0) {
+          const convNote = result.ffmpeg_used ? t("exportConvMp3") : t("exportConvRaw");
+          $("exportAudioSummary").textContent = t("exportAudioSaved")(convNote, result.audio_files.join(", "));
+        } else {
+          $("exportAudioSummary").textContent = t("exportNoAudio");
+        }
+        if (result.updated_cluster) {
+          $("exportClusterSummary").textContent = t("exportClusterUpdated")(
+            clusterTitle(result.updated_cluster),
+            result.updated_cluster.sessions_count,
+            result.updated_cluster.last_practiced
+          );
+        }
+        $("exportSuccessPanel").classList.remove("hidden");
       }
 
       async function saveSessionToObsidian() {
@@ -2264,7 +2635,7 @@
         state.busy = true;
         $("btnSaveObsidian").disabled = true;
         $("saveSpinner").classList.remove("hidden");
-        $("btnSaveObsidianLabel").textContent = "Export vers Obsidian...";
+        $("btnSaveObsidianLabel").textContent = t("savingObsidianBtn");
 
         try {
           const result = await apiJson("/api/session/save", {
@@ -2279,33 +2650,21 @@
               temp_audio_id_take2: state.tempAudioIdTake2,
               transcript_take2: state.transcriptTake2 || null,
               mission_24h: state.mission24h,
+              lang: state.lang,
             }),
           });
 
           state.sessionSaved = true;
+          state.lastExportResult = result;
           updateStepperState();
-
-          $("exportNotePath").textContent = result.note_path;
-          if (Array.isArray(result.audio_files) && result.audio_files.length > 0) {
-            const convNote = result.ffmpeg_used ? "convertis en .mp3 via ffmpeg" : "copiés en format brut (fallback sans ffmpeg)";
-            $("exportAudioSummary").textContent = `Audios sauvegardés (${convNote}) : ${result.audio_files.join(", ")}`;
-          } else {
-            $("exportAudioSummary").textContent = "Aucun fichier audio associé à cette session.";
-          }
-
-          if (result.updated_cluster) {
-            $("exportClusterSummary").textContent =
-              `Cluster « ${result.updated_cluster.title} » mis à jour : ${result.updated_cluster.sessions_count} session(s), dernière pratique le ${result.updated_cluster.last_practiced}.`;
-          }
-
-          $("exportSuccessPanel").classList.remove("hidden");
+          renderExportSuccess(result);
         } catch (err) {
-          showError(err.message, "Échec de sauvegarde Obsidian");
+          showError(err.message, t("errSaveObsidianTitle"));
         } finally {
           state.busy = false;
           $("btnSaveObsidian").disabled = false;
           $("saveSpinner").classList.add("hidden");
-          $("btnSaveObsidianLabel").textContent = "Sauvegarder dans Obsidian";
+          $("btnSaveObsidianLabel").textContent = t("saveObsidianBtn");
         }
       }
 
@@ -2326,13 +2685,16 @@
         state.transcriptTake1 = "";
         state.selfAudit = "";
         state.take1Listened = false;
+        state.take1HasRecorded = false;
         state.feedback = null;
         state.take2BlindMode = false;
         state.tempAudioIdTake2 = null;
         state.audioUrlTake2 = null;
         state.transcriptTake2 = "";
+        state.take2HasRecorded = false;
         state.mission24h = "";
         state.sessionSaved = false;
+        state.lastExportResult = null;
 
         $("drillArena").classList.add("hidden");
         $("drillDonePanel").classList.add("hidden");
@@ -2342,16 +2704,16 @@
         $("take1AudioPlayback").classList.add("hidden");
         $("take1AudioEl").removeAttribute("src");
         $("take1Timer").textContent = "01:30";
-        $("take1RecStatusText").textContent = "Prêt à enregistrer (Prise 1 · 90s max)";
-        $("btnTake1RecordLabel").textContent = "Enregistrer Prise 1";
+        $("take1RecStatusText").textContent = t("recReadyTake1");
+        $("btnTake1RecordLabel").textContent = t("recordTake1Btn");
 
         $("take2AudioPlayback").classList.add("hidden");
         $("take2AudioEl").removeAttribute("src");
         $("take2ResultBlock").classList.add("hidden");
         $("transcriptTake2Input").value = "";
         $("take2Timer").textContent = "01:00";
-        $("take2RecStatusText").textContent = "Prêt pour la Prise 2 (60s max)";
-        $("btnTake2RecordLabel").textContent = "Enregistrer Prise 2";
+        $("take2RecStatusText").textContent = t("recReadyTake2");
+        $("btnTake2RecordLabel").textContent = t("recordTake2Btn");
 
         $("mission24hInput").value = "";
         $("exportSuccessPanel").classList.add("hidden");
@@ -2361,7 +2723,7 @@
       }
 
       // ======================================================
-      // Raccourcis clavier (Espace & R)
+      // Keyboard Shortcuts (Space & R)
       // ======================================================
       function isTypingTarget(el) {
         if (!el) return false;
@@ -2374,19 +2736,16 @@
         if (isTypingTarget(document.activeElement)) return;
 
         if (ev.code === "Space") {
-          // Étape 1 : Drill actif
           if (state.currentStep === 1 && !$("drillArena").classList.contains("hidden")) {
             ev.preventDefault();
             handleDrillPrimaryAction();
             return;
           }
-          // Étape 2 : Enregistrement Prise 1
           if (state.currentStep === 2 && !$("btnTake1Record").disabled) {
             ev.preventDefault();
             toggleRecording(1, 90);
             return;
           }
-          // Étape 3 (mode Prise 2 masquée) : Enregistrement Prise 2
           if (state.currentStep === 3 && state.take2BlindMode && !$("btnTake2Record").disabled) {
             ev.preventDefault();
             toggleRecording(2, 60);
@@ -2401,12 +2760,14 @@
       });
 
       // ======================================================
-      // Liaisons d'événements
+      // Event Bindings
       // ======================================================
+      $("langBtnEn").addEventListener("click", (ev) => { ev.currentTarget.blur(); setLanguage("en"); });
+      $("langBtnFr").addEventListener("click", (ev) => { ev.currentTarget.blur(); setLanguage("fr"); });
+
       $("closeErrorBanner").addEventListener("click", clearError);
       $("closeConfigBanner").addEventListener("click", () => $("configBanner").classList.add("hidden"));
 
-      // Stepper
       [1, 2, 3, 4].forEach((n) => {
         $(`stepper-${n}`).addEventListener("click", (ev) => {
           ev.currentTarget.blur();
@@ -2414,7 +2775,7 @@
         });
       });
 
-      // Étape 1
+      // Step 1
       $("btnRefreshClusters").addEventListener("click", (ev) => { ev.currentTarget.blur(); loadClusters(); });
       $("btnGenerateDrill").addEventListener("click", (ev) => { ev.currentTarget.blur(); generateDrillCards(); });
       $("btnSkipToStep2").addEventListener("click", (ev) => { ev.currentTarget.blur(); goToStep(2); });
@@ -2430,18 +2791,9 @@
       });
       $("btnRegenerateDrill").addEventListener("click", (ev) => { ev.currentTarget.blur(); generateDrillCards(); });
 
-      // Étape 2
+      // Step 2
       $("btnBackToStep1").addEventListener("click", () => goToStep(1));
-      document.querySelectorAll(".quick-chip").forEach((chip) => {
-        chip.addEventListener("click", () => {
-          $("topicInput").value = chip.dataset.topic || "";
-          state.topic = $("topicInput").value;
-        });
-      });
-      $("btnTake1Record").addEventListener("click", (ev) => {
-        ev.currentTarget.blur();
-        toggleRecording(1, 90);
-      });
+      $("btnTake1Record").addEventListener("click", (ev) => { ev.currentTarget.blur(); toggleRecording(1, 90); });
       $("take1AudioEl").addEventListener("play", () => {
         state.take1Listened = true;
         $("take1ListenedBadge").classList.remove("hidden");
@@ -2449,12 +2801,9 @@
       });
       $("transcriptTake1Input").addEventListener("input", updateAnalyzeButtonEmphasis);
       $("selfAuditInput").addEventListener("input", updateAnalyzeButtonEmphasis);
-      $("btnAnalyzeFeedback").addEventListener("click", (ev) => {
-        ev.currentTarget.blur();
-        requestFeedback();
-      });
+      $("btnAnalyzeFeedback").addEventListener("click", (ev) => { ev.currentTarget.blur(); requestFeedback(); });
 
-      // Étape 3
+      // Step 3
       $("btnBackToStep2").addEventListener("click", () => goToStep(2));
       $("btnSkipTake2ToStep4").addEventListener("click", () => goToStep(4));
       $("btnStartTake2Mode").addEventListener("click", (ev) => {
@@ -2466,31 +2815,23 @@
       $("btnExitTake2Mode").addEventListener("click", (ev) => {
         ev.currentTarget.blur();
         if (state.activeRecorder) {
-          showError("Arrêtez l'enregistrement avant de quitter le mode Prise 2.");
+          showError(t("errStopBeforeExitTake2"));
           return;
         }
         state.take2BlindMode = false;
         applyStep3Submode();
       });
-      $("btnTake2Record").addEventListener("click", (ev) => {
-        ev.currentTarget.blur();
-        toggleRecording(2, 60);
-      });
-      $("btnGoStep4FromTake2").addEventListener("click", (ev) => {
-        ev.currentTarget.blur();
-        goToStep(4);
-      });
+      $("btnTake2Record").addEventListener("click", (ev) => { ev.currentTarget.blur(); toggleRecording(2, 60); });
+      $("btnGoStep4FromTake2").addEventListener("click", (ev) => { ev.currentTarget.blur(); goToStep(4); });
 
-      // Étape 4
+      // Step 4
       $("btnBackToStep3").addEventListener("click", () => goToStep(3));
       $("mission24hInput").addEventListener("input", updateMissionPreview);
-      $("btnSaveObsidian").addEventListener("click", (ev) => {
-        ev.currentTarget.blur();
-        saveSessionToObsidian();
-      });
+      $("btnSaveObsidian").addEventListener("click", (ev) => { ev.currentTarget.blur(); saveSessionToObsidian(); });
       $("btnStartNewSession").addEventListener("click", resetForNewSession);
 
-      // Initialisation
+      // Init
+      applyLanguage();
       loadConfigStatus();
       loadClusters();
     })();

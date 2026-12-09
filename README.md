@@ -1,30 +1,30 @@
-# Cockpit Output Japonais (Whisper + Gemini + Obsidian)
+# Japanese Output Cockpit (Whisper + Gemini + Obsidian)
 
-Application web locale (`localhost`) sans base de données conçue pour exécuter un protocole d'**entraînement oral spontané en japonais (`会話`)** en 4 étapes :
+A local (`localhost`), database-free web application built to run a structured **spoken Japanese (`会話`) output training protocol** in 4 steps:
 
-1. **Decision Drill chronométré** (réflexe de nuance)
-2. **Monologue Prise 1 (90s) + Auto-audit** (transcription locale Whisper)
-3. **Feedback IA contrastif + Prise 2 compressée (60s)** (correction masquée, repères uniquement)
-4. **Mission 24h + Export Obsidian** (note Markdown/YAML + audios `.mp3`)
+1. **Timed Decision Drill** (fast grammar nuance reflex)
+2. **Monologue Take 1 (90s) + Self-Audit** (local Whisper transcription)
+3. **AI Contrastive Feedback + Compressed Take 2 (60s)** (correction hidden, keyword cues only)
+4. **24h Mission + Obsidian Export** (Markdown/YAML note + `.mp3` audio embeds)
 
-> **Note :** L'application est dédiée à l'expression **orale** (aucun module écrit séparé). Les prompts Gemini ciblent un japonais parlé naturel et évitent le style manuel scolaire.
-
----
-
-## Architecture & choix techniques
-
-- **Zéro base de données :** état stocké uniquement dans [`data/clusters.json`](data/clusters.json) et exporté en notes Markdown/YAML dans votre coffre Obsidian.
-- **Zéro framework frontend / zéro build :** un seul fichier [`static/index.html`](static/index.html) en mode sombre (HTML + CSS + Vanilla JS).
-- **Audio 100 % navigateur :** capture via Web Audio API / `MediaRecorder`, envoyé au backend en `multipart/form-data`.
-- **Transcription locale gratuite :** `faster-whisper` (`cpu` / `int8`, `language="ja"`, `vad_filter=True`, `condition_on_previous_text=False`) chargé en **lazy loading** uniquement lors du premier appel à `/api/transcribe`.
-- **Coach IA Gemini avec fallback automatique :** SDK officiel `google-genai` avec sortie JSON structurée (schémas Pydantic) et bascule automatique sur des modèles de secours en cas de `503` / `429` / indisponibilité.
-- **Export Obsidian propre :** frontmatter YAML via `PyYAML`, conversion audio `.mp3` via `ffmpeg` (avec fallback propre en `.webm` si `ffmpeg` est absent), et case à cocher compatible plugin **Obsidian Tasks**.
+> **Scope note:** This app is focused exclusively on **spoken output** (there is no separate writing module). Gemini prompts target natural spoken Japanese rather than stiff textbook/written phrasing. The interface and AI coaching support both **English** and **French** via an in-app **EN / FR** toggle.
 
 ---
 
-## Installation & configuration
+## Architecture & Design Choices
 
-### 1. Environnement Python
+- **Zero database:** state lives purely in [`data/clusters.json`](data/clusters.json) and exported Markdown/YAML notes inside your Obsidian vault.
+- **Zero frontend framework / zero build step:** a single dark-mode [`static/index.html`](static/index.html) file (HTML + CSS + Vanilla JS).
+- **100% browser audio capture:** uses Web Audio API / `MediaRecorder` and uploads audio to the local backend via `multipart/form-data`.
+- **Free local transcription:** `faster-whisper` (`cpu` / `int8`, `language="ja"`, `vad_filter=True`, `condition_on_previous_text=False`) with strict **lazy loading** — the model is only loaded on the first `/api/transcribe` call, never at server startup.
+- **Gemini AI coach with automatic fallback:** official `google-genai` SDK with structured JSON outputs (Pydantic schemas) and automatic fallback across backup models on `503` / `429` / transient errors.
+- **Clean Obsidian export:** YAML frontmatter generated via `PyYAML`, automatic `.mp3` conversion via `ffmpeg` (with clean `.webm` fallback if `ffmpeg` is unavailable), and an **Obsidian Tasks**-compatible checkbox.
+
+---
+
+## Installation & Setup
+
+### 1. Python virtual environment
 
 ```bash
 python3 -m venv .venv
@@ -32,90 +32,90 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-*(Optionnel recommandé : installer `ffmpeg` dans le PATH pour convertir automatiquement les enregistrements en `.mp3` lors de l'export Obsidian.)*
+*(Optional but recommended: install `ffmpeg` in your `PATH` so recorded audio is automatically converted to `.mp3` on export.)*
 
-### 2. Configuration de `.env`
+### 2. Environment variables (`.env`)
 
-Créez votre fichier `.env` à partir de `.env.example` :
+Create your `.env` file from `.env.example`:
 
 ```bash
 cp .env.example .env
 ```
 
-Renseignez vos valeurs dans `.env` :
+Fill in your configuration in `.env`:
 
 ```env
-# Clé API Google AI Studio (https://aistudio.google.com/apikey)
-GEMINI_API_KEY=votre_cle_api
+# Google AI Studio API key (https://aistudio.google.com/apikey)
+GEMINI_API_KEY=your_gemini_api_key_here
 
-# Modèle principal + modèles de secours essayés automatiquement en cas de 503/429
+# Primary Gemini model + comma-separated fallback models used automatically on 503/429
 GEMINI_MODEL=gemini-4-hydrogen
 GEMINI_FALLBACK_MODELS=gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite
 
-# Modèle faster-whisper (téléchargé localement au 1er enregistrement)
+# faster-whisper model (downloaded locally on the first recording)
 WHISPER_MODEL=kotoba-tech/kotoba-whisper-v2.0-faster
 
-# Chemins vers votre coffre Obsidian (ex: chemins WSL vers Windows)
-OBSIDIAN_VAULT_DIR=/mnt/c/Users/TON_USER/Obsidian/Output_Sessions
-OBSIDIAN_AUDIO_DIR=/mnt/c/Users/TON_USER/Obsidian/Attachments
+# Paths to your Obsidian vault folders (e.g. WSL paths to Windows)
+OBSIDIAN_VAULT_DIR=/mnt/c/Users/YOUR_USER/Obsidian/Output_Sessions
+OBSIDIAN_AUDIO_DIR=/mnt/c/Users/YOUR_USER/Obsidian/Attachments
 ```
 
-### 3. Lancer le serveur local
+### 3. Run the local server
 
 ```bash
 source .venv/bin/activate
 uvicorn app:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Ouvrez ensuite **http://127.0.0.1:8000** dans votre navigateur.
+Then open **http://127.0.0.1:8000** in your browser. Use the **EN / FR** toggle in the top bar to switch both the interface and Gemini's coaching language at any time.
 
 ---
 
-## Workflow d'une session complète (~15–20 min)
+## Session Workflow (~15–20 min)
 
-### Étape 1 — Decision Drill (5 min) · *Échauffer le réflexe*
-1. Sélectionnez un **cluster** dans la grille (triée automatiquement par `sessions_count` croissant, puis `last_practiced` avec « Jamais pratiqué » en premier).
-2. Relisez la **règle de décision** du cluster (ex. `そう` apparence directe vs `らしい` ouï-dire).
-3. Réglez si besoin la durée par carte (`4s` par défaut) puis cliquez sur **Générer le drill (6 cartes)**.
-4. Pour chaque micro-scénario en français, **formulez votre phrase japonaise à voix haute** avant la fin du chrono :
-   - **`Espace`** : révéler la forme attendue + la phrase naturelle + l'explication, puis **`Espace`** à nouveau pour passer à la carte suivante.
-   - **`R`** : relancer le chrono sur la carte actuelle.
-   *(Vous pouvez aussi passer directement à l'Étape 2 si vous êtes déjà échauffé.)*
+### Step 1 — Decision Drill (5 min) · *Build instant nuance reflex*
+1. Pick a **grammar cluster** from the grid (automatically sorted by lowest `sessions_count` first, then oldest / never-practiced `last_practiced`).
+2. Review the cluster's **Decision Rule** (e.g. direct visual impression `そう` vs hearsay `らしい`).
+3. Adjust the per-card countdown (`4s` default) and click **Generate Drill (6 cards)**.
+4. For each real-life scenario, **say your Japanese sentence out loud** before the timer runs out:
+   - **`Space`**: reveal the target form, natural spoken Japanese sentence, and explanation — press **`Space`** again for the next card.
+   - **`R`**: restart the timer on the current card.
+   *(You can also skip straight to Step 2 if you are already warmed up.)*
 
-### Étape 2 — Prise 1 (90s) & Double Audit · *Parler puis repérer ses blocages*
-1. Saisissez un **sujet réel du jour** (ou choisissez une puce d'inspiration).
-2. Appuyez sur **`Espace`** (ou cliquez sur **Enregistrer Prise 1**) et parlez librement en japonais pendant **90 secondes max**. Réappuyez sur **`Espace`** pour arrêter.
-3. Whisper transcrit localement votre enregistrement *(le tout premier appel charge le modèle en mémoire)*.
-4. **Auto-audit :** réécoutez votre voix avec le lecteur audio, relisez la transcription (modifiable à la main si Whisper a fait une petite coquille), puis notez dans **Mon auto-audit** vos hésitations, mots manquants ou doutes de nuance.
-5. Cliquez sur **Analyser avec l'IA** (mis en avant dès que vous avez réécouté l'audio ou saisi votre auto-audit).
+### Step 2 — Take 1 (90s) & Self-Audit · *Speak first, spot your own gaps*
+1. Enter a **real-life topic for today** (or click one of the quick-inspiration chips).
+2. Press **`Space`** (or click **Record Take 1**) and speak freely in Japanese for up to **90 seconds**. Press **`Space`** again to stop.
+3. Whisper transcribes your audio locally *(the very first transcription takes a bit longer while the model loads into memory)*.
+4. **Self-audit:** listen back to your own recording, inspect the transcript (editable if Whisper misheard a word), and jot down hesitations, missing vocabulary, or grammar doubts in **My Self-Audit**.
+5. Click **Analyze with AI** (highlighted once you've listened back or entered your self-audit).
 
-### Étape 3 — Feedback IA & Prise 2 compressée (60s) · *Ancrer sans lire*
-1. Consultez le feedback structuré :
-   - **Catégories d'erreurs** (`particules`, `conjugaison`, `choix-nuance`, `calque-fr`, `registre`, `vocabulaire`)
-   - **Version orale naturelle** complète
-   - **Corrections de structure** (`original` → `corrigé` + explication en français)
-   - **Opportunités manquées** d'utiliser le cluster de la semaine
-   - **3 à 4 mots-clés japonais** tirés de la version naturelle
-2. Cliquez sur **Lancer Prise 2 (60s) — Masquer la correction** :
-   - La correction est **entièrement masquée** : seuls les **3–4 mots-clés** restent à l'écran.
-   - Appuyez sur **`Espace`** et reformulez votre monologue en **60 secondes** de mémoire en vous appuyant uniquement sur ces repères.
-   *(La Prise 2 est optionnelle si vous souhaitez exporter directement.)*
+### Step 3 — AI Feedback & Compressed Take 2 (60s) · *Recall without reading*
+1. Review Gemini's structured feedback:
+   - **Error categories** (`particules`, `conjugaison`, `choix-nuance`, `calque-fr`, `registre`, `vocabulaire`)
+   - **Natural spoken version** of your monologue
+   - **Structural corrections** (`original` → `corrected` + explanation)
+   - **Missed opportunities** to use the week's grammar cluster
+   - **3–4 Japanese keywords** extracted from the natural version
+2. Click **Start Take 2 (60s) — Hide Correction**:
+   - All feedback and corrections are **completely hidden** from view — only the **3–4 Japanese keywords** remain on screen.
+   - Press **`Space`** and re-deliver your monologue in **60 seconds** from memory using only those cues.
+   *(Take 2 is optional if you want to jump straight to export.)*
 
-### Étape 4 — Mission 24h & Export Obsidian · *Transférer dans la vraie vie*
-1. Ajustez si besoin la **Mission 24h** pré-remplie par l'IA (une tournure concrète à glisser dans une vraie conversation sous 24h).
-2. Cliquez sur **Sauvegarder dans Obsidian** :
-   - Les audios sont convertis en `.mp3` (ou copiés en `.webm` en fallback) dans `OBSIDIAN_AUDIO_DIR`.
-   - Une note horodatée est créée dans `OBSIDIAN_VAULT_DIR` avec frontmatter YAML (`type: jp-output-session`, `tags: [japonais/output]`), embeds audio `![[...]]`, transcriptions, auto-audit, feedback et case à cocher compatible **Obsidian Tasks** :
+### Step 4 — 24h Mission & Obsidian Export · *Bring it into real life*
+1. Review or edit the **24h Mission** pre-filled by the AI (one concrete expression to use in a real conversation within 24 hours).
+2. Click **Save to Obsidian**:
+   - Audio recordings (Take 1 & Take 2) are converted to `.mp3` via `ffmpeg` (or copied as raw `.webm` fallback) into `OBSIDIAN_AUDIO_DIR`.
+   - A timestamped Markdown note is written to `OBSIDIAN_VAULT_DIR` with YAML frontmatter (`type: jp-output-session`, `tags: [japonais/output]`), audio embeds `![[...]]`, transcripts, self-audit, feedback, and an **Obsidian Tasks** checkbox:
      ```markdown
-     - [ ] Placer « ... » dans une vraie conversation
+     - [ ] Use « ... » in a real conversation
      ```
-   - `data/clusters.json` est mis à jour automatiquement (`sessions_count + 1`, `last_practiced = YYYY-MM-DD`).
+   - `data/clusters.json` is automatically updated (`sessions_count + 1`, `last_practiced = YYYY-MM-DD`).
 
 ---
 
-## Personnaliser `data/clusters.json`
+## Customizing `data/clusters.json`
 
-Vous pouvez éditer ou remplacer [`data/clusters.json`](data/clusters.json) librement en respectant ce schéma strict pour chaque entrée :
+You can freely edit or replace [`data/clusters.json`](data/clusters.json) with your own JLPT N4/N3/N2 grammar clusters as long as every item follows this exact schema:
 
 ```json
 [
@@ -133,19 +133,19 @@ Vous pouvez éditer ou remplacer [`data/clusters.json`](data/clusters.json) libr
 
 ---
 
-## Structure du projet
+## Project Structure
 
 ```text
 .
-├── app.py                        # Serveur FastAPI et routes API
-├── requirements.txt              # Dépendances Python
-├── .env.example                  # Modèle de configuration
+├── app.py                        # FastAPI server & API routes
+├── requirements.txt              # Python dependencies
+├── .env.example                  # Environment configuration template
 ├── data/
-│   └── clusters.json             # Clusters grammaticaux et suivi des sessions
+│   └── clusters.json             # Grammar clusters & session counters
 ├── services/
-│   ├── whisper_service.py        # Transcription locale faster-whisper (lazy-loaded)
-│   ├── gemini_service.py         # Drill + Feedback structuré (google-genai + fallback)
-│   └── obsidian_service.py       # Export audio/Markdown/YAML et MAJ clusters.json
+│   ├── whisper_service.py        # Local faster-whisper transcription (lazy-loaded)
+│   ├── gemini_service.py         # Structured Drill & Feedback (google-genai + fallback)
+│   └── obsidian_service.py       # Audio/Markdown/YAML export & clusters.json updates
 └── static/
-    └── index.html                # Interface complète en 4 étapes (Vanilla JS)
+    └── index.html                # Full 4-step bilingual UI (Vanilla JS, EN/FR)
 ```
