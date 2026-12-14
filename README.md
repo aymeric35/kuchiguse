@@ -1,135 +1,101 @@
-# Japanese Output Cockpit (Whisper + Gemini + Obsidian)
+# Kuchiguse (口癖) — Japanese Oral & Written Output Cockpit
 
-A local (`localhost`), database-free web application built to run a structured **spoken Japanese (`会話`) output training protocol** in 4 steps:
+A local (`localhost`), zero-database Japanese output training workbench built to turn passive JLPT N4/N3/N2 grammar into **active spoken (`会話`) and written (`文章`) reflexes**.
 
-1. **Timed Decision Drill** (fast grammar nuance reflex)
-2. **Monologue Take 1 (90s) + Self-Audit** (local Whisper transcription)
-3. **AI Contrastive Feedback + Compressed Take 2 (60s)** (correction hidden, keyword cues only)
-4. **24h Mission + Obsidian Export** (Markdown/YAML note + `.mp3` audio embeds)
-
-> **Scope note:** This app is focused exclusively on **spoken output** (there is no separate writing module). Gemini prompts target natural spoken Japanese rather than stiff textbook/written phrasing. The interface and AI coaching support both **English** and **French** via an in-app **EN / FR** toggle.
+Built with a **Hexagonal (Ports & Adapters) FastAPI backend**, **Vue 3 + Vite + TypeScript + Pinia frontend**, **lazy-loaded local `faster-whisper`**, **structured Gemini coaching with automatic fallback**, **Obsidian Markdown/YAML export**, and **WCAG 2.1 AA verified accessibility**.
 
 ---
 
-## Architecture & Design Choices
+## Highlights
 
-- **Zero database:** state lives purely in [`data/clusters.json`](data/clusters.json) and exported Markdown/YAML notes inside your Obsidian vault.
-- **Zero frontend framework / zero build step:** a single dark-mode [`static/index.html`](static/index.html) file (HTML + CSS + Vanilla JS).
-- **100% browser audio capture:** uses Web Audio API / `MediaRecorder` and uploads audio to the local backend via `multipart/form-data`.
-- **Free local transcription:** `faster-whisper` (`cpu` / `int8`, `language="ja"`, `vad_filter=True`, `condition_on_previous_text=False`) with strict **lazy loading** — the model is only loaded on the first `/api/transcribe` call, never at server startup.
-- **Gemini AI coach with automatic fallback:** official `google-genai` SDK with structured JSON outputs (Pydantic schemas) and automatic fallback across backup models on `503` / `429` / transient errors.
-- **Clean Obsidian export:** YAML frontmatter generated via `PyYAML`, automatic `.mp3` conversion via `ffmpeg` (with clean `.webm` fallback if `ffmpeg` is unavailable), and an **Obsidian Tasks**-compatible checkbox.
+- **Dual Output Modes (Oral & Written):**
+  - **Oral Mode (`会話`):** 6-card timed Decision Drill (`Space`/`R`) → 90s browser monologue (`MediaRecorder` + Web Audio level meter) → local Whisper transcription + self-audit → natural spoken Japanese feedback → **60s Blind Take 2** (corrections completely unmounted from the DOM, 3–4 Japanese cues only) → **3-column Progress Comparison** (`Take 1 → Take 2 → Natural`) → 24h Mission & Obsidian export.
+  - **Written Mode (`文章`):** 3 realistic formats (**Quick Message / LINE**, **Mini Journal / 日記**, **Short Pro Email / ビジネス**) with explicit register targeting (`casual`, `polite`, `business`) → Draft 1 + self-audit → register/style + structural feedback → **Blind Rewrite 2** → **3-column Comparison** → Obsidian export.
+- **Offline Demo Mode (zero setup for reviewers):** Toggle **Demo Mode** in the top bar (or run `DEMO_MODE=true`) to test every oral, written, dashboard, and export flow locally **without a Gemini API key, Whisper download, or Obsidian vault**.
+- **Progress Dashboard & 24h Missions:** Zero-DB analytics computed from `data/clusters.json` and `data/history.json` (Oral/Written split, blind recall completion rate, most frequent error categories, and interactive 24h missions checklist).
+- **In-UI Cluster Manager:** Create, edit, and delete grammar clusters directly from the UI while enforcing the strict 7-key `data/clusters.json` schema.
+- **Bilingual EN / FR:** Live **EN | FR** toggle switching both the UI and Gemini's coaching language.
+- **Clean Architecture & Full Test Pyramid:** `pytest` (+ coverage) + `ruff`, `Vitest` + `@testing-library/vue`, `Playwright` E2E + `@axe-core/playwright` WCAG 2.1 AA audits, and GitHub Actions CI.
 
 ---
 
-## Installation & Setup
+## Quick Start
 
-### 1. Python virtual environment
+### Option A — Instant Demo Mode (No API key, no Whisper download)
 
 ```bash
+# 1. Backend environment
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+
+# 2. Build Vue 3 frontend
+cd frontend && npm install && npm run build && cd ..
+
+# 3. Launch in Offline Demo Mode
+DEMO_MODE=true uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-*(Optional but recommended: install `ffmpeg` in your `PATH` so recorded audio is automatically converted to `.mp3` on export.)*
+Open **http://127.0.0.1:8000** and explore both Oral and Written modes immediately.
 
-### 2. Environment variables (`.env`)
+### Option B — Full Local Setup (Whisper + Gemini + Obsidian)
 
-Create your `.env` file from `.env.example`:
+1. Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+2. Configure `.env`:
+   ```env
+   GEMINI_API_KEY=your_gemini_api_key_here
+   GEMINI_MODEL=gemini-4-hydrogen
+   GEMINI_FALLBACK_MODELS=gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite
+   WHISPER_MODEL=kotoba-tech/kotoba-whisper-v2.0-faster
+   OBSIDIAN_VAULT_DIR=/mnt/c/Users/YOUR_USER/Obsidian/Output_Sessions
+   OBSIDIAN_AUDIO_DIR=/mnt/c/Users/YOUR_USER/Obsidian/Attachments
+   DEMO_MODE=false
+   ```
+3. Build the frontend once (or run Vite in dev mode with hot reload):
+   ```bash
+   # Production single-process build served by FastAPI
+   cd frontend && npm install && npm run build && cd ..
+   source .venv/bin/activate
+   uvicorn app:app --host 127.0.0.1 --port 8000 --reload
+   ```
+   *(Optional dev mode with Vite HMR: run `uvicorn app:app --reload` in one terminal and `cd frontend && npm run dev` in another at `http://127.0.0.1:5173`.)*
+
+*(Optional recommended: install `ffmpeg` in your `PATH` for fast browser audio decoding and `.mp3` conversion on Obsidian export — clean PyAV 19+ and raw `.webm` fallbacks are built in.)*
+
+---
+
+## Testing, Linting & Accessibility
 
 ```bash
-cp .env.example .env
-```
-
-Fill in your configuration in `.env`:
-
-```env
-# Google AI Studio API key (https://aistudio.google.com/apikey)
-GEMINI_API_KEY=your_gemini_api_key_here
-
-# Primary Gemini model + comma-separated fallback models used automatically on 503/429
-GEMINI_MODEL=gemini-4-hydrogen
-GEMINI_FALLBACK_MODELS=gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite
-
-# faster-whisper model (downloaded locally on the first recording)
-WHISPER_MODEL=kotoba-tech/kotoba-whisper-v2.0-faster
-
-# Paths to your Obsidian vault folders (e.g. WSL paths to Windows)
-OBSIDIAN_VAULT_DIR=/mnt/c/Users/YOUR_USER/Obsidian/Output_Sessions
-OBSIDIAN_AUDIO_DIR=/mnt/c/Users/YOUR_USER/Obsidian/Attachments
-```
-
-### 3. Run the local server
-
-```bash
+# Backend lint + unit & integration tests with coverage (no Whisper download, no real Gemini calls)
 source .venv/bin/activate
-uvicorn app:app --host 127.0.0.1 --port 8000 --reload
-```
+pip install -r requirements-dev.txt
+ruff check backend app.py tests
+pytest --cov --cov-report=term-missing
 
-Then open **http://127.0.0.1:8000** in your browser. Use the **EN / FR** toggle in the top bar to switch both the interface and Gemini's coaching language at any time.
+# Frontend typecheck, build & Vitest unit/component tests
+cd frontend
+npm run build
+npm run test:coverage
+
+# Full-stack Playwright E2E + axe-core WCAG 2.1 AA accessibility tests
+npx playwright install chromium
+npm run test:e2e
+```
 
 ---
 
-## Session Workflow (~15–20 min)
+## Architecture & Documentation
 
-### Step 1 — Decision Drill (5 min) · *Build instant nuance reflex*
-1. Pick a **grammar cluster** from the grid (automatically sorted by lowest `sessions_count` first, then oldest / never-practiced `last_practiced`).
-2. Review the cluster's **Decision Rule** (e.g. direct visual impression `そう` vs hearsay `らしい`).
-3. Adjust the per-card countdown (`4s` default) and click **Generate Drill (6 cards)**.
-4. For each real-life scenario, **say your Japanese sentence out loud** before the timer runs out:
-   - **`Space`**: reveal the target form, natural spoken Japanese sentence, and explanation — press **`Space`** again for the next card.
-   - **`R`**: restart the timer on the current card.
-   *(You can also skip straight to Step 2 if you are already warmed up.)*
-
-### Step 2 — Take 1 (90s) & Self-Audit · *Speak first, spot your own gaps*
-1. Enter a **real-life topic for today** (or click one of the quick-inspiration chips).
-2. Press **`Space`** (or click **Record Take 1**) and speak freely in Japanese for up to **90 seconds**. Press **`Space`** again to stop.
-3. Whisper transcribes your audio locally *(the very first transcription takes a bit longer while the model loads into memory)*.
-4. **Self-audit:** listen back to your own recording, inspect the transcript (editable if Whisper misheard a word), and jot down hesitations, missing vocabulary, or grammar doubts in **My Self-Audit**.
-5. Click **Analyze with AI** (highlighted once you've listened back or entered your self-audit).
-
-### Step 3 — AI Feedback & Compressed Take 2 (60s) · *Recall without reading*
-1. Review Gemini's structured feedback:
-   - **Error categories** (`particules`, `conjugaison`, `choix-nuance`, `calque-fr`, `registre`, `vocabulaire`)
-   - **Natural spoken version** of your monologue
-   - **Structural corrections** (`original` → `corrected` + explanation)
-   - **Missed opportunities** to use the week's grammar cluster
-   - **3–4 Japanese keywords** extracted from the natural version
-2. Click **Start Take 2 (60s) — Hide Correction**:
-   - All feedback and corrections are **completely hidden** from view — only the **3–4 Japanese keywords** remain on screen.
-   - Press **`Space`** and re-deliver your monologue in **60 seconds** from memory using only those cues.
-   *(Take 2 is optional if you want to jump straight to export.)*
-
-### Step 4 — 24h Mission & Obsidian Export · *Bring it into real life*
-1. Review or edit the **24h Mission** pre-filled by the AI (one concrete expression to use in a real conversation within 24 hours).
-2. Click **Save to Obsidian**:
-   - Audio recordings (Take 1 & Take 2) are converted to `.mp3` via `ffmpeg` (or copied as raw `.webm` fallback) into `OBSIDIAN_AUDIO_DIR`.
-   - A timestamped Markdown note is written to `OBSIDIAN_VAULT_DIR` with YAML frontmatter (`type: jp-output-session`, `tags: [japonais/output]`), audio embeds `![[...]]`, transcripts, self-audit, feedback, and an **Obsidian Tasks** checkbox:
-     ```markdown
-     - [ ] Use « ... » in a real conversation
-     ```
-   - `data/clusters.json` is automatically updated (`sessions_count + 1`, `last_practiced = YYYY-MM-DD`).
-
----
-
-## Customizing `data/clusters.json`
-
-You can freely edit or replace [`data/clusters.json`](data/clusters.json) with your own JLPT N4/N3/N2 grammar clusters as long as every item follows this exact schema:
-
-```json
-[
-  {
-    "id": "supposition-ouidire",
-    "title": "Supposition & ouï-dire",
-    "level": "N4/N3",
-    "forms": ["〜そう", "〜みたい", "〜らしい", "〜ようだ"],
-    "decision_rule": "Apparence directe (そう) / constat familier (みたい) / ouï-dire (らしい) / déduction posée (ようだ)",
-    "sessions_count": 0,
-    "last_practiced": null
-  }
-]
-```
+- **[Architecture Guide](docs/architecture.md)** — Hexagonal backend layers, Mermaid system diagram, frontend feature slices, and test pyramid.
+- **Architecture Decision Records (ADRs):**
+  - [ADR 001 — Vue 3 + Vite over Nuxt](docs/adr/001-vue3-vite-over-nuxt.md)
+  - [ADR 002 — Hexagonal Backend & Offline Demo Adapters](docs/adr/002-hexagonal-backend-and-demo-adapters.md)
+  - [ADR 003 — Zero-Database File Persistence](docs/adr/003-file-based-persistence-no-db.md)
+  - [ADR 004 — Dual Oral & Written Active-Recall Loops](docs/adr/004-oral-and-written-active-recall-loops.md)
 
 ---
 
@@ -137,15 +103,19 @@ You can freely edit or replace [`data/clusters.json`](data/clusters.json) with y
 
 ```text
 .
-├── app.py                        # FastAPI server & API routes
-├── requirements.txt              # Python dependencies
-├── .env.example                  # Environment configuration template
-├── data/
-│   └── clusters.json             # Grammar clusters & session counters
-├── services/
-│   ├── whisper_service.py        # Local faster-whisper transcription (lazy-loaded)
-│   ├── gemini_service.py         # Structured Drill & Feedback (google-genai + fallback)
-│   └── obsidian_service.py       # Audio/Markdown/YAML export & clusters.json updates
-└── static/
-    └── index.html                # Full 4-step bilingual UI (Vanilla JS, EN/FR)
+├── app.py                        # FastAPI ASGI factory & SPA static server
+├── backend/
+│   ├── config.py                 # Environment settings & fallback chain
+│   ├── domain/                   # Pure models, sorting, dashboard stats, Markdown/YAML renderer
+│   ├── ports/                    # Python Protocol interfaces
+│   ├── adapters/                 # Gemini, Lazy Whisper, Obsidian, JSON repos, Offline Demo adapters
+│   ├── application/              # Use cases orchestrating domain + ports
+│   └── api/                      # Thin FastAPI routes, DTOs, DI container
+├── frontend/                     # Vue 3 + Vite + TypeScript + Pinia SPA
+│   ├── src/                      # Features (drill, oral, written, feedback, export, dashboard, clusters)
+│   └── e2e/                      # Playwright E2E + @axe-core/playwright WCAG 2.1 AA tests
+├── tests/                        # Backend pytest unit & integration tests
+├── docs/                         # Architecture guide & ADRs
+├── .github/workflows/ci.yml      # GitHub Actions CI pipeline
+└── data/clusters.json            # Grammar clusters (strict 7-key schema)
 ```

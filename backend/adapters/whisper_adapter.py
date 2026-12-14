@@ -1,10 +1,9 @@
-"""Service de transcription locale via faster-whisper (lazy-loaded)."""
+"""Lazy-loaded faster-whisper adapter with ffmpeg + PyAV 19 compatible audio decoding."""
 
 from __future__ import annotations
 
 import io
 import logging
-import os
 import re
 import shutil
 import subprocess
@@ -17,12 +16,14 @@ from typing import Any
 
 import numpy as np
 
+from backend.config import AppSettings
+from backend.domain.errors import AudioProcessingError
+
 logger = logging.getLogger(__name__)
 
-DEFAULT_WHISPER_MODEL = "kotoba-tech/kotoba-whisper-v2.0-faster"
 WHISPER_SAMPLE_RATE = 16000
 TEMP_AUDIO_DIR = Path(tempfile.gettempdir()) / "japanese_output_audio"
-TEMP_AUDIO_TTL_SECONDS = 24 * 60 * 60  # Nettoyage des fichiers temporaires > 24h
+TEMP_AUDIO_TTL_SECONDS = 24 * 60 * 60
 
 ALLOWED_EXTENSIONS = {".webm", ".ogg", ".opus", ".mp4", ".m4a", ".wav", ".mp3"}
 MIME_TO_EXT = {
@@ -38,15 +39,11 @@ MIME_TO_EXT = {
 SAFE_AUDIO_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 
 
-class WhisperServiceError(RuntimeError):
-    """Erreur métier lors de la transcription ou gestion audio temporaire."""
-
-
 def decode_audio_to_float32(audio_path: Path, sample_rate: int = WHISPER_SAMPLE_RATE) -> np.ndarray:
-    """Décode un fichier audio (.webm/.ogg/.m4a/.wav/.mp3) en tableau numpy float32 mono 16 kHz.
+    """Decode browser audio (.webm/.ogg/.m4a/.wav/.mp3) into a 16kHz mono float32 numpy array.
 
-    Utilise ffmpeg en priorité (rapide et compatible avec tous les flux MediaRecorder),
-    avec fallback PyAV compatible PyAV 19+ (sans le paramètre obsolète `metadata_errors`).
+    Uses ffmpeg first (fast, reliable for MediaRecorder streams), with a PyAV 19+ compatible
+    fallback (avoids the removed `metadata_errors` kwarg in faster-whisper's internal decoder).
     """
     ffmpeg_bin = shutil.which("ffmpeg")
     if ffmpeg_bin:
@@ -76,14 +73,13 @@ def decode_audio_to_float32(audio_path: Path, sample_rate: int = WHISPER_SAMPLE_
             if proc.returncode == 0 and proc.stdout:
                 return np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
             logger.warning(
-                "Décodage ffmpeg échoué (code %s), tentative via PyAV : %s",
+                "ffmpeg decode failed (code %s), falling back to PyAV: %s",
                 proc.returncode,
-                proc.stderr.decode("utf-8", errors="ignore")[:300],
+                proc.stderr.decode("utf-8", errors="ignore")[:250],
             )
         except (OSError, subprocess.SubprocessError) as exc:
-            logger.warning("Décodage ffmpeg indisponible (%s), tentative via PyAV.", exc)
+            logger.warning("ffmpeg decode unavailable (%s), falling back to PyAV.", exc)
 
-    # Fallback PyAV compatible av >= 11..19+ (sans metadata_errors supprimé dans PyAV 19)
     try:
         import av
 
@@ -101,7 +97,6 @@ def decode_audio_to_float32(audio_path: Path, sample_rate: int = WHISPER_SAMPLE_
                 frames_list = resampled if isinstance(resampled, list) else [resampled]
                 for out_frame in frames_list:
                     raw_buffer.write(out_frame.to_ndarray().astype(np.int16).tobytes())
-            # Flush resampler
             flushed = resampler.resample(None)
             if flushed:
                 frames_list = flushed if isinstance(flushed, list) else [flushed]
@@ -110,22 +105,20 @@ def decode_audio_to_float32(audio_path: Path, sample_rate: int = WHISPER_SAMPLE_
 
         pcm = raw_buffer.getvalue()
         if not pcm:
-            raise WhisperServiceError("Aucune piste audio exploitable trouvée dans l'enregistrement.")
+            raise AudioProcessingError("No usable audio track found in recording.")
         return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
-    except WhisperServiceError:
+    except AudioProcessingError:
         raise
     except Exception as exc:
-        raise WhisperServiceError(f"Impossible de décoder le fichier audio : {exc}") from exc
+        raise AudioProcessingError(f"Failed to decode audio file: {exc}") from exc
 
 
-class WhisperService:
-    """Singleton lazy-loaded autour de faster-whisper.
+class FasterWhisperAdapter:
+    """Singleton lazy-loaded faster-whisper adapter (never loads on import/startup)."""
 
-    Le modèle n'est JAMAIS instancié à l'import ni au démarrage du serveur FastAPI :
-    il est chargé uniquement au premier appel à `transcribe_audio`.
-    """
-
-    def __init__(self) -> None:
+    def __init__(self, settings: AppSettings, temp_dir: Path = TEMP_AUDIO_DIR) -> None:
+        self._settings = settings
+        self._temp_dir = temp_dir
         self._model: Any = None
         self._loaded_model_name: str | None = None
         self._lock = threading.Lock()
@@ -135,7 +128,7 @@ class WhisperService:
         return self._model is not None
 
     def get_configured_model_name(self) -> str:
-        return os.getenv("WHISPER_MODEL", DEFAULT_WHISPER_MODEL).strip() or DEFAULT_WHISPER_MODEL
+        return self._settings.whisper_model
 
     def _get_model(self) -> Any:
         model_name = self.get_configured_model_name()
@@ -146,7 +139,7 @@ class WhisperService:
             if self._model is not None and self._loaded_model_name == model_name:
                 return self._model
 
-            logger.info("Chargement lazy du modèle faster-whisper : %s", model_name)
+            logger.info("Lazy-loading faster-whisper model: %s", model_name)
             try:
                 from faster_whisper import WhisperModel
 
@@ -157,21 +150,17 @@ class WhisperService:
                 )
                 self._loaded_model_name = model_name
             except Exception as exc:
-                raise WhisperServiceError(
-                    f"Impossible de charger le modèle Whisper « {model_name} » : {exc}"
+                raise AudioProcessingError(
+                    f"Unable to load Whisper model '{model_name}': {exc}"
                 ) from exc
 
         return self._model
 
-    def _ensure_temp_dir(self) -> Path:
-        TEMP_AUDIO_DIR.mkdir(parents=True, exist_ok=True)
-        return TEMP_AUDIO_DIR
-
     def _cleanup_stale_files(self) -> None:
-        if not TEMP_AUDIO_DIR.exists():
+        if not self._temp_dir.exists():
             return
         now = time.time()
-        for item in TEMP_AUDIO_DIR.iterdir():
+        for item in self._temp_dir.iterdir():
             if not item.is_file():
                 continue
             try:
@@ -198,28 +187,26 @@ class WhisperService:
         content_type: str | None = None,
     ) -> tuple[str, Path]:
         if not audio_bytes or len(audio_bytes) < 256:
-            raise WhisperServiceError(
-                "Fichier audio vide ou trop court. Vérifiez votre microphone et réessayez."
+            raise AudioProcessingError(
+                "Audio recording is empty or too short. Check your microphone and try again."
             )
 
-        self._ensure_temp_dir()
+        self._temp_dir.mkdir(parents=True, exist_ok=True)
         self._cleanup_stale_files()
 
         temp_audio_id = uuid.uuid4().hex
         ext = self._resolve_extension(filename, content_type)
-        dest_path = TEMP_AUDIO_DIR / f"{temp_audio_id}{ext}"
+        dest_path = self._temp_dir / f"{temp_audio_id}{ext}"
         dest_path.write_bytes(audio_bytes)
         return temp_audio_id, dest_path
 
     def get_temp_audio_path(self, temp_audio_id: str) -> Path | None:
         if not temp_audio_id or not SAFE_AUDIO_ID_RE.match(temp_audio_id):
             return None
-        if not TEMP_AUDIO_DIR.exists():
+        if not self._temp_dir.exists():
             return None
-        matches = list(TEMP_AUDIO_DIR.glob(f"{temp_audio_id}.*"))
-        if not matches:
-            return None
-        return matches[0]
+        matches = list(self._temp_dir.glob(f"{temp_audio_id}.*"))
+        return matches[0] if matches else None
 
     def transcribe_audio(
         self,
@@ -244,14 +231,11 @@ class WhisperService:
             )
             transcript = "".join(segment.text.strip() for segment in segments).strip()
         except Exception as exc:
-            raise WhisperServiceError(
-                f"Erreur lors de la transcription audio Whisper : {exc}"
+            raise AudioProcessingError(
+                f"Whisper transcription error: {exc}"
             ) from exc
 
         return {
             "transcript": transcript,
             "temp_audio_id": temp_audio_id,
         }
-
-
-whisper_service = WhisperService()
