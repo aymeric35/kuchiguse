@@ -1,6 +1,6 @@
-# Kuchiguse Architecture Guide
+# Kuchiguse V3 Architecture Guide (Tauri v2 + Rust + Vue 3)
 
-Kuchiguse is a local, zero-database Japanese Oral & Written Output training cockpit built with a **Hexagonal (Ports & Adapters) Python/FastAPI backend** and a **feature-sliced Vue 3 + Vite + TypeScript + Pinia frontend**.
+Kuchiguse is a native, zero-database desktop cockpit for **spoken (`会話`) and written (`文章`) Japanese output training**, packaged with **Tauri v2**, a **Hexagonal Rust backend (`src-tauri/`)**, **`whisper-rs` (`whisper.cpp`)**, and a **Vue 3 + TypeScript + Pinia frontend (`frontend/`)**.
 
 ---
 
@@ -8,75 +8,51 @@ Kuchiguse is a local, zero-database Japanese Oral & Written Output training cock
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Browser (Vue 3 + TypeScript + Pinia)"]
-        UI["Feature Views\n(Drill / Oral / Written / Feedback / Dashboard / Clusters)"]
-        Audio["Web Audio API +\nMediaRecorder"]
-        Client["Typed API Client\n(X-Demo-Mode header)"]
-        UI --> Client
+    subgraph WebView["Tauri v2 WebView (Vue 3 + TypeScript + Pinia)"]
+        UI["Feature Views\n(Drill / Oral / Written / Feedback / Dashboard / Clusters / Settings)"]
+        Audio["Web Audio API +\nOfflineAudioContext 16kHz PCM"]
+        Transport["KuchiguseApi Interface\n(TauriApiClient | BrowserDemoApiClient)"]
+        UI --> Transport
         Audio --> UI
     end
 
-    subgraph FastAPI["FastAPI Backend (Hexagonal Architecture)"]
-        Routes["API Layer\n(backend/api/routes.py)"]
-        UC["Application Use Cases\n(backend/application/use_cases.py)"]
-        Domain["Pure Domain\n(models, sorting, markdown_renderer)"]
-        Ports["Ports (Python Protocols)"]
-        Routes --> UC
-        UC --> Domain
-        UC --> Ports
+    subgraph Rust["Rust Backend (src-tauri/)"]
+        Cmds["Tauri IPC Commands\n(commands/mod.rs)"]
+        Domain["Pure Domain\n(models, sorting, markdown)"]
+        Cmds --> Domain
     end
 
-    subgraph Adapters["Swappable Adapters"]
-        Gemini["GeminiCoachAdapter\n(google-genai + fallback)"]
-        Whisper["FasterWhisperAdapter\n(lazy-loaded + ffmpeg/PyAV)"]
-        Obsidian["ObsidianVaultAdapter\n(PyYAML + ffmpeg mp3)"]
-        JsonRepo["JsonClusterRepo &\nJsonHistoryRepo"]
-        Demo["Demo Adapters\n(100% offline deterministic)"]
+    subgraph Adapters["Rust Adapters"]
+        Gemini["GeminiCoachAdapter\n(reqwest rustls + fallback)"]
+        Whisper["WhisperRsAdapter\n(lazy whisper.cpp + pure WAV)"]
+        Downloader["ModelManager\n(HF streaming downloader)"]
+        Obsidian["ObsidianVaultExporter\n(serde_yaml + .wav embeds)"]
+        JsonRepo["SettingsStore / ClusterRepo / HistoryRepo\n(atomic JSON files)"]
+        Demo["DemoAdapters\n(100% offline deterministic)"]
     end
 
-    Client -->|HTTP JSON / multipart| Routes
-    Ports -.-> Gemini
-    Ports -.-> Whisper
-    Ports -.-> Obsidian
-    Ports -.-> JsonRepo
-    Ports -.-> Demo
+    Transport -->|Tauri invoke / events| Cmds
+    Cmds --> Gemini
+    Cmds --> Whisper
+    Cmds --> Downloader
+    Cmds --> Obsidian
+    Cmds --> JsonRepo
+    Cmds --> Demo
 ```
 
 ---
 
-## Backend Layer Responsibilities (`backend/`)
+## Key Architectural Highlights
 
-| Layer | Path | Rules & Dependencies |
-| --- | --- | --- |
-| **Domain** | `backend/domain/` | Pure Python + Pydantic models, spaced-repetition sorting, dashboard aggregation, Obsidian YAML/Markdown rendering. **Zero** dependency on FastAPI, Whisper, Gemini, or filesystem I/O. |
-| **Ports** | `backend/ports/` | Typed `typing.Protocol` interfaces (`CoachLLMPort`, `TranscriberPort`, `ClusterRepositoryPort`, `HistoryRepositoryPort`, `VaultExporterPort`). |
-| **Application** | `backend/application/` | Orchestration use cases (`ClusterUseCases`, `DrillUseCase`, `OralFeedbackUseCase`, `WrittenFeedbackUseCase`, `SaveSessionUseCase`, `DashboardUseCases`). |
-| **Adapters** | `backend/adapters/` | Concrete integrations: `GeminiCoachAdapter` (structured Pydantic JSON + automatic model fallback on 503/429/404), `FasterWhisperAdapter` (strict lazy loading + ffmpeg/PyAV 19 float32 decoder), `ObsidianVaultAdapter`, `JsonClusterRepository`, `JsonHistoryRepository`, and offline `Demo*Adapters`. |
-| **API / DI** | `backend/api/` & `app.py` | Thin FastAPI routers, DTO schemas, `AppContainer` dependency injection (switches seamlessly between Real and Demo adapters via `DEMO_MODE=true` or per-request `X-Demo-Mode: true`), and static serving of `frontend/dist`. |
-
----
-
-## Frontend Feature Architecture (`frontend/src/`)
-
-- **`shared/`**: strict API contracts (`types/api.ts`), typed HTTP client (`api/client.ts`), EN/FR i18n dictionary & composable (`i18n/`), reusable `useAudioRecorder` composable (`audio/`).
-- **`stores/`**: Pinia stores cleanly separated by responsibility (`appStore`, `clusterStore`, `sessionStore`, `dashboardStore`).
-- **`components/`**: App chrome (`TopBar`, `AlertBanners`, `StepperNav`).
-- **`features/`**: Self-contained feature views:
-  - `drill/StepDrill.vue` — Oral/Written mode selector, cluster grid, timed 6-card flashcard arena (`Space` / `R`).
-  - `oral/StepTake1Oral.vue` — 90s browser recorder, live mic level meter, local playback, self-audit.
-  - `written/StepDraft1Written.vue` — 3 formats (`quick-message`, `mini-journal`, `business-email`), register selector, character counter, self-audit.
-  - `feedback/StepFeedbackRecall.vue` — Feedback consultation, **strictly unmounted correction** during Blind Take 2 / Rewrite 2 (`v-if`), and 3-column **Progress Comparison** (`Take 1 -> Take 2 -> Natural`).
-  - `export/StepMissionExport.vue` — 24h mission editor, live Obsidian Tasks preview, export & Markdown preview.
-  - `dashboard/DashboardView.vue` — Zero-DB progress metrics, error category breakdown, interactive 24h missions checklist.
-  - `clusters/ClusterManagerView.vue` — Accessible CRUD over `data/clusters.json`.
-
----
-
-## Testing & Accessibility Strategy
-
-1. **Backend (`pytest` + `pytest-cov` + `ruff`)**: unit tests on domain/ports/adapters (mocked Gemini fallback, synthetic ffmpeg + PyAV 19 audio decoding, strict lazy-loading assertion) and FastAPI `TestClient` integration tests.
-2. **Frontend (`Vitest` + `@testing-library/vue`)**: component & store tests verifying blind recall DOM isolation, written format-to-register mapping, and EN/FR i18n.
-3. **Full-Stack E2E + Accessibility (`Playwright` + `@axe-core/playwright`)**: runs against live FastAPI + built Vue bundle in `DEMO_MODE=true`, asserting complete Oral, Written, Dashboard, and Cluster flows plus **zero WCAG 2.1 AA violations** across every screen.
+1. **Zero Python / Zero `ffmpeg` Runtime Dependency:**
+   - Microphone capture happens in the WebView via `MediaRecorder` and is resampled to exact **16 kHz mono `Float32` PCM** using standard Web Audio API (`OfflineAudioContext`).
+   - Rust feeds the `f32` buffer directly into lazy-loaded **`whisper-rs`** (`kotoba-tech/kotoba-whisper-v2.0-ggml`) and encodes lossless `.wav` attachments with a pure-Rust 44-byte RIFF header.
+2. **In-App Onboarding & Model Downloader (`SettingsView.vue`):**
+   - Learners never touch `.env` files or terminals: Gemini API key, model fallback chain, Obsidian vault folders (native OS dialog), and one-click `kotoba-whisper-v2.0-ggml` download (with live progress events) are all managed directly inside the app.
+3. **Full Test Pyramid & Accessibility:**
+   - **Rust (`cargo fmt`, `cargo clippy -D warnings`, `cargo test`)**: unit tests for domain sorting, YAML/Markdown rendering, atomic JSON repos, pure WAV encoding, lazy Whisper invariants, and `wiremock`-backed Gemini 503 fallback & 401 fail-fast tests.
+   - **Frontend (`vue-tsc`, `Vitest` + `@testing-library/vue`)**: store & component tests verifying strict blind recall DOM isolation, written format/register mapping, Cluster CRUD, and Dashboard toggles.
+   - **E2E + WCAG 2.1 AA (`Playwright` + `@axe-core/playwright`)**: runs against the built Vue SPA via `BrowserDemoApiClient`, verifying Oral, Written, Comparison, Dashboard, Cluster Manager, and Settings screens with **zero WCAG 2.1 AA violations**.
 
 ---
 
@@ -84,5 +60,6 @@ flowchart LR
 
 - [ADR 001 — Vue 3 + Vite over Nuxt](adr/001-vue3-vite-over-nuxt.md)
 - [ADR 002 — Hexagonal Backend & Offline Demo Adapters](adr/002-hexagonal-backend-and-demo-adapters.md)
-- [ADR 003 — Zero-Database File Persistence (`clusters.json`, `history.json`, Obsidian)](adr/003-file-based-persistence-no-db.md)
+- [ADR 003 — Zero-Database File Persistence](adr/003-file-based-persistence-no-db.md)
 - [ADR 004 — Dual Oral & Written Active-Recall Loops](adr/004-oral-and-written-active-recall-loops.md)
+- [ADR 005 — Migration to Tauri v2 + Rust + `whisper-rs`](adr/005-tauri-v2-rust-whisper-rs.md)

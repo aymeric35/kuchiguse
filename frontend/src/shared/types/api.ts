@@ -55,6 +55,7 @@ export interface FeedbackResponse {
   error_categories: ErrorCategory[];
   suggested_mission: string;
   register_notes: string | null;
+  model_used?: string;
 }
 
 export interface TranscribeResponse {
@@ -70,6 +71,34 @@ export interface SessionSaveResponse {
   markdown_preview: string;
   demo_mode: boolean;
   updated_cluster: Cluster;
+}
+
+export interface UserSettings {
+  gemini_api_key: string;
+  gemini_model: string;
+  gemini_fallback_models: string[];
+  obsidian_vault_dir: string;
+  obsidian_audio_dir: string;
+  whisper_model_id: string;
+  demo_mode: boolean;
+}
+
+export interface WhisperModelCatalogItem {
+  id: string;
+  label: string;
+  filename: string;
+  url: string;
+  approx_size_mb: number;
+  downloaded: boolean;
+  local_path: string | null;
+}
+
+export interface DownloadProgressEvent {
+  model_id: string;
+  downloaded_bytes: number;
+  total_bytes: number;
+  percent: number;
+  done: boolean;
 }
 
 export interface ConfigStatusResponse {
@@ -91,6 +120,8 @@ export interface ConfigStatusResponse {
   whisper: {
     model: string;
     loaded: boolean;
+    model_downloaded: boolean;
+    model_path: string | null;
   };
 }
 

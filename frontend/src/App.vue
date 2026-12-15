@@ -10,6 +10,7 @@ import StepFeedbackRecall from "./features/feedback/StepFeedbackRecall.vue";
 import StepMissionExport from "./features/export/StepMissionExport.vue";
 import DashboardView from "./features/dashboard/DashboardView.vue";
 import ClusterManagerView from "./features/clusters/ClusterManagerView.vue";
+import SettingsView from "./features/settings/SettingsView.vue";
 import { useAppStore } from "./stores/appStore";
 import { useClusterStore } from "./stores/clusterStore";
 import { useSessionStore } from "./stores/sessionStore";
@@ -48,6 +49,7 @@ onMounted(async () => {
 
       <DashboardView v-else-if="appStore.activeView === 'dashboard'" />
       <ClusterManagerView v-else-if="appStore.activeView === 'clusters'" />
+      <SettingsView v-else-if="appStore.activeView === 'settings'" />
     </main>
   </div>
 </template>

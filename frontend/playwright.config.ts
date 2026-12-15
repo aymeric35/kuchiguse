@@ -6,7 +6,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: "http://127.0.0.1:8011",
+    baseURL: "http://127.0.0.1:4173",
     trace: "on-first-retry",
   },
   projects: [
@@ -16,9 +16,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "DEMO_MODE=true .venv/bin/uvicorn app:app --host 127.0.0.1 --port 8011",
-    cwd: "..",
-    url: "http://127.0.0.1:8011/api/clusters",
+    command: "npm run preview",
+    url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 30000,
   },

@@ -3,7 +3,11 @@ import { computed, onMounted, onUnmounted, watch } from "vue";
 import { useAppStore } from "../../stores/appStore";
 import { useSessionStore } from "../../stores/sessionStore";
 import { useI18n } from "../../shared/i18n/useI18n";
-import { formatMMSS, useAudioRecorder } from "../../shared/audio/useAudioRecorder";
+import {
+  decodeBlobTo16kMonoPcm,
+  formatMMSS,
+  useAudioRecorder,
+} from "../../shared/audio/useAudioRecorder";
 
 const appStore = useAppStore();
 const sessionStore = useSessionStore();
@@ -28,18 +32,17 @@ async function toggleTake2Record() {
     return;
   }
   await recorder.start(async (result) => {
-    await sessionStore.uploadAndTranscribe(
-      2,
-      result.blob,
-      `take2.${result.extension}`,
-      result.objectUrl
-    );
+    try {
+      const pcm = await decodeBlobTo16kMonoPcm(result.blob);
+      await sessionStore.transcribeSamples(2, pcm, result.objectUrl);
+    } catch (err) {
+      appStore.showError(err instanceof Error ? err.message : String(err), "Audio Decode");
+    }
   });
 }
 
 async function simulateDemoTake2() {
-  const dummyBlob = new Blob(["0".repeat(1024)], { type: "audio/webm" });
-  await sessionStore.uploadAndTranscribe(2, dummyBlob, "take2.webm");
+  await sessionStore.transcribeSamples(2, new Array(1600).fill(0));
 }
 
 function exitBlindMode() {

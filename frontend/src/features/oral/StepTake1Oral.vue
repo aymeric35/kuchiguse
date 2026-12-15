@@ -4,7 +4,11 @@ import { useAppStore } from "../../stores/appStore";
 import { useClusterStore } from "../../stores/clusterStore";
 import { useSessionStore } from "../../stores/sessionStore";
 import { useI18n } from "../../shared/i18n/useI18n";
-import { formatMMSS, useAudioRecorder } from "../../shared/audio/useAudioRecorder";
+import {
+  decodeBlobTo16kMonoPcm,
+  formatMMSS,
+  useAudioRecorder,
+} from "../../shared/audio/useAudioRecorder";
 
 const appStore = useAppStore();
 const clusterStore = useClusterStore();
@@ -32,18 +36,17 @@ async function toggleRecord() {
     return;
   }
   await recorder.start(async (result) => {
-    await sessionStore.uploadAndTranscribe(
-      1,
-      result.blob,
-      `take1.${result.extension}`,
-      result.objectUrl
-    );
+    try {
+      const pcm = await decodeBlobTo16kMonoPcm(result.blob);
+      await sessionStore.transcribeSamples(1, pcm, result.objectUrl);
+    } catch (err) {
+      appStore.showError(err instanceof Error ? err.message : String(err), "Audio Decode");
+    }
   });
 }
 
 async function simulateDemoRecording() {
-  const dummyBlob = new Blob(["0".repeat(1024)], { type: "audio/webm" });
-  await sessionStore.uploadAndTranscribe(1, dummyBlob, "take1.webm");
+  await sessionStore.transcribeSamples(1, new Array(1600).fill(0));
 }
 
 function onKeydown(ev: KeyboardEvent) {
