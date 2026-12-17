@@ -149,3 +149,11 @@ export interface DashboardSummary {
   clusters_practiced: number;
   clusters_total: number;
 }
+
+export interface JapaneseToken {
+  surface: string;
+  reading: string | null;
+  base_form: string | null;
+  base_reading: string | null;
+  has_kanji: boolean;
+}

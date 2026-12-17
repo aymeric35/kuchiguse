@@ -1,5 +1,6 @@
 pub mod demo_adapters;
 pub mod gemini_adapter;
+pub mod japanese_tokenizer;
 pub mod json_cluster_repo;
 pub mod json_history_repo;
 pub mod model_downloader;

@@ -24,6 +24,9 @@ pub enum AppError {
     #[error("{0}")]
     Export(String),
 
+    #[error("{0}")]
+    Internal(String),
+
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
 

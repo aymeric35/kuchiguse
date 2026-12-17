@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, watch } from "vue";
 import { useAppStore } from "../../stores/appStore";
 import { useSessionStore } from "../../stores/sessionStore";
 import { useI18n } from "../../shared/i18n/useI18n";
+import JapaneseText from "../../components/JapaneseText.vue";
 import {
   decodeBlobTo16kMonoPcm,
   formatMMSS,
@@ -106,7 +107,9 @@ onUnmounted(() => document.removeEventListener("keydown", onKeydown));
 
       <h3>{{ isOral ? msg.nativeVersionTitleOral : msg.nativeVersionTitleWritten }}</h3>
       <div class="native-box">
-        <div class="native-text" data-testid="native-version-text">{{ feedback.native_version }}</div>
+        <div class="native-text" data-testid="native-version-text">
+          <JapaneseText :text="feedback.native_version" />
+        </div>
       </div>
 
       <div v-if="feedback.register_notes" class="register-box">
@@ -125,9 +128,9 @@ onUnmounted(() => document.removeEventListener("keydown", onKeydown));
           class="error-item"
         >
           <div class="error-diff">
-            <span class="diff-orig">{{ err.original }}</span>
+            <span class="diff-orig"><JapaneseText :text="err.original" /></span>
             <span aria-hidden="true">→</span>
-            <span class="diff-corr">{{ err.corrected }}</span>
+            <span class="diff-corr"><JapaneseText :text="err.corrected" /></span>
           </div>
           <p class="error-reason">{{ err.reason }}</p>
         </div>
@@ -145,7 +148,9 @@ onUnmounted(() => document.removeEventListener("keydown", onKeydown));
 
       <h3>{{ msg.take2CuesPreviewTitle }}</h3>
       <div class="forms-list" style="margin-bottom: 20px">
-        <span v-for="kw in keywords" :key="kw" class="form-chip cue-preview">{{ kw }}</span>
+        <span v-for="kw in keywords" :key="kw" class="form-chip cue-preview">
+          <JapaneseText :text="kw" />
+        </span>
       </div>
 
       <div class="btn-row space-between">
@@ -186,7 +191,9 @@ onUnmounted(() => document.removeEventListener("keydown", onKeydown));
       </div>
 
       <div class="keywords-stage" aria-label="Blind recall keywords">
-        <span v-for="kw in keywords" :key="kw" class="keyword-pill-lg">{{ kw }}</span>
+        <span v-for="kw in keywords" :key="kw" class="keyword-pill-lg">
+          <JapaneseText :text="kw" />
+        </span>
       </div>
 
       <!-- Oral Take 2 Recorder -->
@@ -300,15 +307,15 @@ onUnmounted(() => document.removeEventListener("keydown", onKeydown));
       <div class="compare-grid">
         <div class="compare-col">
           <h3>{{ isOral ? msg.compareCol1Oral : msg.compareCol1Written }}</h3>
-          <p class="jp compare-body">{{ sessionStore.take1Text }}</p>
+          <p class="jp compare-body"><JapaneseText :text="sessionStore.take1Text" /></p>
         </div>
         <div class="compare-col compare-highlight">
           <h3>{{ isOral ? msg.compareCol2Oral : msg.compareCol2Written }}</h3>
-          <p class="jp compare-body">{{ sessionStore.take2Text }}</p>
+          <p class="jp compare-body"><JapaneseText :text="sessionStore.take2Text" /></p>
         </div>
         <div class="compare-col compare-native">
           <h3>{{ msg.compareCol3 }}</h3>
-          <p class="jp compare-body">{{ feedback.native_version }}</p>
+          <p class="jp compare-body"><JapaneseText :text="feedback.native_version" /></p>
         </div>
       </div>
 

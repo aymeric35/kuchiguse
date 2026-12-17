@@ -11,6 +11,7 @@ import type {
   DrillGenerateResponse,
   FeedbackResponse,
   JapaneseRegister,
+  JapaneseToken,
   LangCode,
   PracticeMode,
   SessionSaveResponse,
@@ -80,6 +81,7 @@ export interface KuchiguseApi {
   }): Promise<SessionSaveResponse>;
   getDashboardSummary(): Promise<DashboardSummary>;
   toggleMission(entryId: string, done: boolean): Promise<{ id: string; mission_done: boolean }>;
+  tokenizeJapanese(text: string): Promise<JapaneseToken[]>;
 }
 
 /** Native Tauri v2 IPC client calling Rust commands directly. */
@@ -240,6 +242,10 @@ class TauriApiClient implements KuchiguseApi {
       done,
       demoMode: this.ctx.isDemo(),
     });
+  }
+
+  tokenizeJapanese(text: string): Promise<JapaneseToken[]> {
+    return invoke<JapaneseToken[]>("tokenize_japanese", { text });
   }
 }
 
@@ -624,6 +630,107 @@ class BrowserDemoApiClient implements KuchiguseApi {
     if (found) found.mission_done = done;
     return { id: entryId, mission_done: done };
   }
+
+  async tokenizeJapanese(text: string): Promise<JapaneseToken[]> {
+    return demoTokenizeJapanese(text);
+  }
+}
+
+const DEMO_KANJI_LEXICON: Array<{
+  surface: string;
+  reading: string;
+  base_form?: string;
+  base_reading?: string;
+}> = [
+  { surface: "打ち合わせ", reading: "うちあわせ" },
+  { surface: "お疲れ様", reading: "おつかれさま" },
+  { surface: "電車", reading: "でんしゃ" },
+  { surface: "遅延", reading: "ちえん" },
+  { surface: "約束", reading: "やくそく" },
+  { surface: "時間", reading: "じかん" },
+  { surface: "遅れ", reading: "おくれ", base_form: "遅れる", base_reading: "おくれる" },
+  { surface: "降り", reading: "ふり", base_form: "降る", base_reading: "ふる" },
+  { surface: "降る", reading: "ふる" },
+  { surface: "持って", reading: "もって", base_form: "持つ", base_reading: "もつ" },
+  { surface: "夕方", reading: "ゆうがた" },
+  { surface: "暗く", reading: "くらく", base_form: "暗い", base_reading: "くらい" },
+  { surface: "濡れ", reading: "ぬれ", base_form: "濡れる", base_reading: "ぬれる" },
+  { surface: "急いで", reading: "いそいで", base_form: "急ぐ", base_reading: "いそぐ" },
+  { surface: "歩い", reading: "あるい", base_form: "歩く", base_reading: "あるく" },
+  { surface: "今日", reading: "きょう" },
+  { surface: "帰る", reading: "かえる" },
+  { surface: "走り", reading: "はしり", base_form: "走る", base_reading: "はしる" },
+  { surface: "思い", reading: "おもい", base_form: "思う", base_reading: "おもう" },
+  { surface: "思う", reading: "おもう" },
+  { surface: "本日", reading: "ほんじつ" },
+  { surface: "想定", reading: "そうてい" },
+  { surface: "作業", reading: "さぎょう" },
+  { surface: "増え", reading: "ふえ", base_form: "増える", base_reading: "ふえる" },
+  { surface: "早め", reading: "はやめ" },
+  { surface: "開始", reading: "かいし" },
+  { surface: "確認", reading: "かくにん" },
+  { surface: "準備", reading: "じゅんび" },
+  { surface: "共有", reading: "きょうゆう" },
+  { surface: "会議", reading: "かいぎ" },
+  { surface: "少し", reading: "すこし" },
+  { surface: "早く", reading: "はやく", base_form: "早い", base_reading: "はやい" },
+  { surface: "雨", reading: "あめ" },
+  { surface: "傘", reading: "かさ" },
+  { surface: "空", reading: "そら" },
+  { surface: "急", reading: "きゅう" },
+  { surface: "駅", reading: "えき" },
+  { surface: "家", reading: "いえ" },
+  { surface: "件", reading: "けん" },
+  { surface: "念", reading: "ねん" },
+  { surface: "分", reading: "ふん" },
+];
+
+const KANJI_RE = /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff\u3005]/;
+
+function demoTokenizeJapanese(text: string): JapaneseToken[] {
+  if (!text) return [];
+  const tokens: JapaneseToken[] = [];
+  let plainBuf = "";
+  let i = 0;
+
+  const flushPlain = () => {
+    if (plainBuf) {
+      tokens.push({
+        surface: plainBuf,
+        reading: null,
+        base_form: null,
+        base_reading: null,
+        has_kanji: false,
+      });
+      plainBuf = "";
+    }
+  };
+
+  while (i < text.length) {
+    let matched: (typeof DEMO_KANJI_LEXICON)[number] | null = null;
+    for (const entry of DEMO_KANJI_LEXICON) {
+      if (text.startsWith(entry.surface, i)) {
+        matched = entry;
+        break;
+      }
+    }
+    if (matched) {
+      flushPlain();
+      tokens.push({
+        surface: matched.surface,
+        reading: matched.reading,
+        base_form: matched.base_form ?? null,
+        base_reading: matched.base_reading ?? null,
+        has_kanji: KANJI_RE.test(matched.surface),
+      });
+      i += matched.surface.length;
+    } else {
+      plainBuf += text[i];
+      i += 1;
+    }
+  }
+  flushPlain();
+  return tokens;
 }
 
 export function createApiClient(ctx: ApiClientContext): KuchiguseApi {

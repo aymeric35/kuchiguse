@@ -2,6 +2,7 @@
 import { computed, onMounted } from "vue";
 import { useDashboardStore } from "../../stores/dashboardStore";
 import { useI18n } from "../../shared/i18n/useI18n";
+import JapaneseText from "../../components/JapaneseText.vue";
 
 const dashboardStore = useDashboardStore();
 const { msg, categoryLabel } = useI18n();
@@ -84,17 +85,21 @@ onMounted(() => {
           </p>
           <ul v-else class="mission-list">
             <li v-for="m in summary.missions" :key="m.id" class="mission-row">
-              <label class="mission-check">
+              <div class="mission-check">
                 <input
+                  :id="`mission-${m.id}`"
                   type="checkbox"
                   :checked="m.mission_done"
+                  :aria-label="m.mission_24h"
                   @change="dashboardStore.toggleMission(m.id, !m.mission_done)"
                 />
-                <span class="mission-body" :class="{ done: m.mission_done }">
-                  <span class="jp">{{ m.mission_24h }}</span>
-                  <span class="mission-meta">{{ m.date }} · {{ m.mode }} · {{ m.cluster_title }}</span>
-                </span>
-              </label>
+                <div class="mission-body" :class="{ done: m.mission_done }">
+                  <JapaneseText :text="m.mission_24h" />
+                  <label :for="`mission-${m.id}`" class="mission-meta">
+                    {{ m.date }} · {{ m.mode }} · {{ m.cluster_title }}
+                  </label>
+                </div>
+              </div>
             </li>
           </ul>
         </div>
@@ -183,6 +188,11 @@ onMounted(() => {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+}
+
+.mission-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
@@ -202,11 +212,6 @@ onMounted(() => {
 .mission-body.done {
   color: #9fb0c9;
   text-decoration: line-through;
-}
-
-.mission-meta {
-  font-size: 0.78rem;
-  color: var(--text-muted);
 }
 
 @media (max-width: 780px) {
