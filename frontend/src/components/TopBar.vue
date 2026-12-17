@@ -66,6 +66,15 @@ async function toggleDemo() {
       >
         {{ msg.navClusters }}
       </button>
+      <button
+        type="button"
+        class="tab-btn"
+        :class="{ active: appStore.activeView === 'settings' }"
+        :aria-current="appStore.activeView === 'settings' ? 'page' : undefined"
+        @click="switchView('settings')"
+      >
+        {{ msg.navSettings }}
+      </button>
     </nav>
 
     <div class="topbar-right">

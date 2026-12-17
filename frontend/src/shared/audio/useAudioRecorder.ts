@@ -21,6 +21,36 @@ function pickSupportedMimeType(): string {
   return "";
 }
 
+/**
+ * Decodes any browser MediaRecorder Blob into exact 16kHz mono Float32 PCM samples
+ * using standard Web Audio API (OfflineAudioContext), eliminating any ffmpeg requirement.
+ */
+export async function decodeBlobTo16kMonoPcm(blob: Blob): Promise<number[]> {
+  const arrayBuffer = await blob.arrayBuffer();
+  const AudioCtxCtor =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtxCtor) {
+    throw new Error("Web Audio API is unavailable in this environment.");
+  }
+
+  const audioCtx = new AudioCtxCtor();
+  try {
+    const decoded = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+    const targetRate = 16000;
+    const targetLength = Math.max(1, Math.ceil(decoded.duration * targetRate));
+    const offline = new OfflineAudioContext(1, targetLength, targetRate);
+    const source = offline.createBufferSource();
+    source.buffer = decoded;
+    source.connect(offline.destination);
+    source.start(0);
+    const rendered = await offline.startRendering();
+    return Array.from(rendered.getChannelData(0));
+  } finally {
+    await audioCtx.close().catch(() => {});
+  }
+}
+
 export function useAudioRecorder(maxSeconds: number) {
   const isRecording = ref(false);
   const remainingSeconds = ref(maxSeconds);
@@ -61,7 +91,7 @@ export function useAudioRecorder(maxSeconds: number) {
 
     if (!navigator.mediaDevices?.getUserMedia) {
       error.value =
-        "Microphone capture is unavailable in this browser. Use Chrome/Edge/Firefox on http://127.0.0.1:8000 (or enable Demo Mode).";
+        "Microphone capture is unavailable in this environment. Allow microphone access or use Demo Mode.";
       return;
     }
 

@@ -1,8 +1,13 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import type {
   Cluster,
   ClusterUpsertPayload,
   ConfigStatusResponse,
+  DashboardMissionItem,
   DashboardSummary,
+  DownloadProgressEvent,
   DrillGenerateResponse,
   FeedbackResponse,
   JapaneseRegister,
@@ -10,6 +15,8 @@ import type {
   PracticeMode,
   SessionSaveResponse,
   TranscribeResponse,
+  UserSettings,
+  WhisperModelCatalogItem,
   WrittenFormat,
 } from "../types/api";
 
@@ -18,141 +25,35 @@ export interface ApiClientContext {
   onModelUsed: (modelName: string) => void;
 }
 
-export class ApiClient {
-  private ctx: ApiClientContext;
+export function isTauriRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
 
-  constructor(ctx: ApiClientContext) {
-    this.ctx = ctx;
-  }
-
-  private demoHeaders(): Record<string, string> {
-    return this.ctx.isDemo() ? { "X-Demo-Mode": "true" } : {};
-  }
-
-  private async requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
-    let resp: Response;
-    try {
-      resp = await fetch(url, {
-        ...init,
-        headers: {
-          "Content-Type": "application/json",
-          ...this.demoHeaders(),
-          ...(init.headers as Record<string, string> | undefined),
-        },
-      });
-    } catch {
-      throw new Error(
-        "Cannot reach the local server (make sure uvicorn is running on 127.0.0.1:8000)."
-      );
-    }
-
-    if (resp.status === 204) {
-      return undefined as T;
-    }
-
-    let data: unknown = null;
-    try {
-      data = await resp.json();
-    } catch {
-      // non-JSON response
-    }
-
-    if (!resp.ok) {
-      const detail =
-        data && typeof data === "object" && "detail" in data
-          ? String((data as { detail: unknown }).detail)
-          : `HTTP ${resp.status}`;
-      throw new Error(detail);
-    }
-
-    const modelUsed = resp.headers.get("X-Gemini-Model-Used");
-    if (modelUsed) {
-      this.ctx.onModelUsed(modelUsed);
-    }
-
-    return data as T;
-  }
-
-  getConfigStatus(): Promise<ConfigStatusResponse> {
-    return this.requestJson<ConfigStatusResponse>("/api/config/status");
-  }
-
-  listClusters(): Promise<Cluster[]> {
-    return this.requestJson<Cluster[]>("/api/clusters");
-  }
-
-  createCluster(payload: ClusterUpsertPayload): Promise<Cluster> {
-    return this.requestJson<Cluster>("/api/clusters", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  }
-
-  updateCluster(clusterId: string, payload: ClusterUpsertPayload): Promise<Cluster> {
-    return this.requestJson<Cluster>(`/api/clusters/${encodeURIComponent(clusterId)}`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    });
-  }
-
-  deleteCluster(clusterId: string): Promise<void> {
-    return this.requestJson<void>(`/api/clusters/${encodeURIComponent(clusterId)}`, {
-      method: "DELETE",
-    });
-  }
-
-  generateDrill(clusterId: string, mode: PracticeMode, lang: LangCode): Promise<DrillGenerateResponse> {
-    return this.requestJson<DrillGenerateResponse>("/api/drill/generate", {
-      method: "POST",
-      body: JSON.stringify({ cluster_id: clusterId, mode, lang }),
-    });
-  }
-
-  async transcribeAudio(blob: Blob, filename: string): Promise<TranscribeResponse> {
-    const formData = new FormData();
-    formData.append("audio", blob, filename);
-
-    let resp: Response;
-    try {
-      resp = await fetch("/api/transcribe", {
-        method: "POST",
-        headers: this.demoHeaders(),
-        body: formData,
-      });
-    } catch {
-      throw new Error("Cannot reach the local server during audio transcription.");
-    }
-
-    let data: unknown = null;
-    try {
-      data = await resp.json();
-    } catch {
-      // ignore
-    }
-
-    if (!resp.ok) {
-      const detail =
-        data && typeof data === "object" && "detail" in data
-          ? String((data as { detail: unknown }).detail)
-          : `HTTP ${resp.status}`;
-      throw new Error(detail);
-    }
-    return data as TranscribeResponse;
-  }
-
+export interface KuchiguseApi {
+  readonly isNativeDesktop: boolean;
+  getSettings(): Promise<UserSettings>;
+  saveSettings(settings: UserSettings): Promise<UserSettings>;
+  pickDirectory(title?: string): Promise<string | null>;
+  listWhisperModels(): Promise<WhisperModelCatalogItem[]>;
+  downloadWhisperModel(
+    modelId: string,
+    onProgress: (ev: DownloadProgressEvent) => void
+  ): Promise<string>;
+  deleteWhisperModel(modelId: string): Promise<void>;
+  getConfigStatus(): Promise<ConfigStatusResponse>;
+  listClusters(): Promise<Cluster[]>;
+  createCluster(payload: ClusterUpsertPayload): Promise<Cluster>;
+  updateCluster(clusterId: string, payload: ClusterUpsertPayload): Promise<Cluster>;
+  deleteCluster(clusterId: string): Promise<void>;
+  generateDrill(clusterId: string, mode: PracticeMode, lang: LangCode): Promise<DrillGenerateResponse>;
+  transcribePcm(samples: number[], take: 1 | 2): Promise<TranscribeResponse>;
   generateOralFeedback(payload: {
     cluster_id: string;
     topic: string;
     transcript_take1: string;
     self_audit: string;
     lang: LangCode;
-  }): Promise<FeedbackResponse> {
-    return this.requestJson<FeedbackResponse>("/api/feedback", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  }
-
+  }): Promise<FeedbackResponse>;
   generateWrittenFeedback(payload: {
     cluster_id: string;
     topic: string;
@@ -161,11 +62,150 @@ export class ApiClient {
     written_format: WrittenFormat;
     register_style: JapaneseRegister;
     lang: LangCode;
-  }): Promise<FeedbackResponse> {
-    return this.requestJson<FeedbackResponse>("/api/feedback/written", {
-      method: "POST",
-      body: JSON.stringify(payload),
+  }): Promise<FeedbackResponse>;
+  saveSession(payload: {
+    cluster_id: string;
+    mode: PracticeMode;
+    written_format: WrittenFormat | null;
+    register_style: JapaneseRegister | null;
+    topic: string;
+    temp_audio_id_take1: string | null;
+    transcript_take1: string;
+    self_audit: string;
+    feedback: FeedbackResponse;
+    temp_audio_id_take2: string | null;
+    transcript_take2: string | null;
+    mission_24h: string;
+    lang: LangCode;
+  }): Promise<SessionSaveResponse>;
+  getDashboardSummary(): Promise<DashboardSummary>;
+  toggleMission(entryId: string, done: boolean): Promise<{ id: string; mission_done: boolean }>;
+}
+
+/** Native Tauri v2 IPC client calling Rust commands directly. */
+class TauriApiClient implements KuchiguseApi {
+  readonly isNativeDesktop = true;
+  private ctx: ApiClientContext;
+
+  constructor(ctx: ApiClientContext) {
+    this.ctx = ctx;
+  }
+
+  getSettings(): Promise<UserSettings> {
+    return invoke<UserSettings>("get_settings");
+  }
+
+  saveSettings(settings: UserSettings): Promise<UserSettings> {
+    return invoke<UserSettings>("save_settings", { settings });
+  }
+
+  async pickDirectory(title = "Select Folder"): Promise<string | null> {
+    const selected = await openDialog({ directory: true, multiple: false, title });
+    return typeof selected === "string" ? selected : null;
+  }
+
+  listWhisperModels(): Promise<WhisperModelCatalogItem[]> {
+    return invoke<WhisperModelCatalogItem[]>("list_whisper_models");
+  }
+
+  async downloadWhisperModel(
+    modelId: string,
+    onProgress: (ev: DownloadProgressEvent) => void
+  ): Promise<string> {
+    let unlisten: UnlistenFn | null = null;
+    try {
+      unlisten = await listen<DownloadProgressEvent>("whisper-download-progress", (event) => {
+        if (event.payload.model_id === modelId) {
+          onProgress(event.payload);
+        }
+      });
+      return await invoke<string>("download_whisper_model", { modelId });
+    } finally {
+      if (unlisten) unlisten();
+    }
+  }
+
+  deleteWhisperModel(modelId: string): Promise<void> {
+    return invoke<void>("delete_whisper_model", { modelId });
+  }
+
+  getConfigStatus(): Promise<ConfigStatusResponse> {
+    return invoke<ConfigStatusResponse>("get_config_status", {
+      demoMode: this.ctx.isDemo(),
     });
+  }
+
+  listClusters(): Promise<Cluster[]> {
+    return invoke<Cluster[]>("list_clusters");
+  }
+
+  createCluster(payload: ClusterUpsertPayload): Promise<Cluster> {
+    return invoke<Cluster>("create_cluster", { payload });
+  }
+
+  updateCluster(clusterId: string, payload: ClusterUpsertPayload): Promise<Cluster> {
+    return invoke<Cluster>("update_cluster", { clusterId, payload });
+  }
+
+  deleteCluster(clusterId: string): Promise<void> {
+    return invoke<void>("delete_cluster", { clusterId });
+  }
+
+  async generateDrill(
+    clusterId: string,
+    mode: PracticeMode,
+    lang: LangCode
+  ): Promise<DrillGenerateResponse> {
+    const res = await invoke<DrillGenerateResponse>("generate_drill", {
+      payload: {
+        cluster_id: clusterId,
+        mode,
+        lang,
+        demo_mode: this.ctx.isDemo(),
+      },
+    });
+    if (res.model_used) this.ctx.onModelUsed(res.model_used);
+    return res;
+  }
+
+  transcribePcm(samples: number[], take: 1 | 2): Promise<TranscribeResponse> {
+    return invoke<TranscribeResponse>("transcribe_pcm", {
+      payload: {
+        samples,
+        take,
+        demo_mode: this.ctx.isDemo(),
+      },
+    });
+  }
+
+  async generateOralFeedback(payload: {
+    cluster_id: string;
+    topic: string;
+    transcript_take1: string;
+    self_audit: string;
+    lang: LangCode;
+  }): Promise<FeedbackResponse> {
+    const res = await invoke<FeedbackResponse>("generate_oral_feedback", {
+      payload: { ...payload, demo_mode: this.ctx.isDemo() },
+    });
+    if (res.model_used) this.ctx.onModelUsed(res.model_used);
+    return res;
+  }
+
+  async generateWrittenFeedback(payload: {
+    cluster_id: string;
+    topic: string;
+    draft_take1: string;
+    self_audit: string;
+    written_format: WrittenFormat;
+    register_style: JapaneseRegister;
+    lang: LangCode;
+  }): Promise<FeedbackResponse> {
+    const res = await invoke<FeedbackResponse>("generate_written_feedback", {
+      payload: { ...payload, demo_mode: this.ctx.isDemo() },
+    });
+    if (res.model_used) this.ctx.onModelUsed(res.model_used);
+    return res;
   }
 
   saveSession(payload: {
@@ -183,23 +223,409 @@ export class ApiClient {
     mission_24h: string;
     lang: LangCode;
   }): Promise<SessionSaveResponse> {
-    return this.requestJson<SessionSaveResponse>("/api/session/save", {
-      method: "POST",
-      body: JSON.stringify(payload),
+    return invoke<SessionSaveResponse>("save_session", {
+      payload: { ...payload, demo_mode: this.ctx.isDemo() },
     });
   }
 
   getDashboardSummary(): Promise<DashboardSummary> {
-    return this.requestJson<DashboardSummary>("/api/dashboard/summary");
+    return invoke<DashboardSummary>("get_dashboard_summary", {
+      demoMode: this.ctx.isDemo(),
+    });
   }
 
   toggleMission(entryId: string, done: boolean): Promise<{ id: string; mission_done: boolean }> {
-    return this.requestJson<{ id: string; mission_done: boolean }>(
-      `/api/dashboard/missions/${encodeURIComponent(entryId)}`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ done }),
-      }
-    );
+    return invoke<{ id: string; mission_done: boolean }>("toggle_mission", {
+      entryId,
+      done,
+      demoMode: this.ctx.isDemo(),
+    });
   }
+}
+
+/** Deterministic in-browser Demo Client for web preview, Vitest, and Playwright E2E + axe-core CI. */
+class BrowserDemoApiClient implements KuchiguseApi {
+  readonly isNativeDesktop = false;
+  private ctx: ApiClientContext;
+
+  private settings: UserSettings = {
+    gemini_api_key: "",
+    gemini_model: "gemini-4-hydrogen",
+    gemini_fallback_models: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"],
+    obsidian_vault_dir: "",
+    obsidian_audio_dir: "",
+    whisper_model_id: "kotoba-whisper-v2.0-q5",
+    demo_mode: true,
+  };
+
+  private models: WhisperModelCatalogItem[] = [
+    {
+      id: "kotoba-whisper-v2.0-q5",
+      label: "Kotoba Whisper v2.0 Q5_0 (Recommended — Fast & Compact, ~530 MB)",
+      filename: "ggml-kotoba-whisper-v2.0-q5_0.bin",
+      url: "https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0-ggml/resolve/main/ggml-kotoba-whisper-v2.0-q5_0.bin",
+      approx_size_mb: 530,
+      downloaded: true,
+      local_path: "[DEMO]/models/ggml-kotoba-whisper-v2.0-q5_0.bin",
+    },
+    {
+      id: "kotoba-whisper-v2.0",
+      label: "Kotoba Whisper v2.0 Full FP16 (Highest Accuracy, ~1.5 GB)",
+      filename: "ggml-kotoba-whisper-v2.0.bin",
+      url: "https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0-ggml/resolve/main/ggml-kotoba-whisper-v2.0.bin",
+      approx_size_mb: 1510,
+      downloaded: false,
+      local_path: null,
+    },
+  ];
+
+  private clusters: Cluster[] = [
+    {
+      id: "supposition-ouidire",
+      title: "Supposition & ouï-dire",
+      level: "N4/N3",
+      forms: ["〜そう", "〜みたい", "〜らしい", "〜ようだ"],
+      decision_rule:
+        "Apparence directe (そう) / constat familier (みたい) / ouï-dire (らしい) / déduction posée (ようだ)",
+      sessions_count: 0,
+      last_practiced: null,
+    },
+    {
+      id: "but-changement",
+      title: "But, effort & changement",
+      level: "N4/N3",
+      forms: ["〜ために", "〜ように", "〜ようになる", "〜ようにする"],
+      decision_rule:
+        "But volontaire contrôlable (ために) / but non-volontaire ou état visé (ように) / changement acquis (ようになる) / effort volontaire (ようにする)",
+      sessions_count: 0,
+      last_practiced: null,
+    },
+    {
+      id: "cause-consequence",
+      title: "Cause, raison & conséquence",
+      level: "N4/N3",
+      forms: ["〜から", "〜ので", "〜せいで", "〜おかげで"],
+      decision_rule:
+        "Raison directe (から) / raison objective (ので) / cause négative (せいで) / grâce à (おかげで)",
+      sessions_count: 0,
+      last_practiced: null,
+    },
+    {
+      id: "donner-recevoir",
+      title: "Donner, recevoir & services",
+      level: "N4/N3",
+      forms: ["〜てあげる", "〜てくれる", "〜てもらう", "〜ていただく"],
+      decision_rule:
+        "Pour qqn (てあげる) / pour moi (てくれる) / recevoir un service (てもらう) / poli-humble (ていただく)",
+      sessions_count: 0,
+      last_practiced: null,
+    },
+    {
+      id: "condition-hypothese",
+      title: "Condition & hypothèse",
+      level: "N4/N3",
+      forms: ["〜たら", "〜ば", "〜と", "〜なら"],
+      decision_rule:
+        "Polyvalent / après coup (たら) / condition générale (ば) / automatique (と) / rebondir sur un propos (なら)",
+      sessions_count: 0,
+      last_practiced: null,
+    },
+  ];
+
+  private missions: DashboardMissionItem[] = [
+    {
+      id: "demo-001",
+      date: "2026-12-13",
+      mode: "oral",
+      cluster_id: "supposition-ouidire",
+      cluster_title: "Supposition & ouï-dire",
+      mission_24h: "もうすぐ雨が降りそうだから傘を持っていく",
+      mission_done: true,
+    },
+    {
+      id: "demo-002",
+      date: "2026-12-14",
+      mode: "written",
+      cluster_id: "but-changement",
+      cluster_title: "But, effort & changement",
+      mission_24h: "遅れないように早めに準備しておきます",
+      mission_done: false,
+    },
+    {
+      id: "demo-003",
+      date: "2026-12-15",
+      mode: "oral",
+      cluster_id: "cause-consequence",
+      cluster_title: "Cause, raison & conséquence",
+      mission_24h: "電車の遅延のせいで少し遅れそうです",
+      mission_done: false,
+    },
+  ];
+
+  constructor(ctx: ApiClientContext) {
+    this.ctx = ctx;
+  }
+
+  async getSettings(): Promise<UserSettings> {
+    return { ...this.settings };
+  }
+
+  async saveSettings(settings: UserSettings): Promise<UserSettings> {
+    this.settings = { ...settings };
+    return { ...this.settings };
+  }
+
+  async pickDirectory(): Promise<string | null> {
+    return "/demo/Obsidian/Output_Sessions";
+  }
+
+  async listWhisperModels(): Promise<WhisperModelCatalogItem[]> {
+    return this.models.map((m) => ({ ...m }));
+  }
+
+  async downloadWhisperModel(
+    modelId: string,
+    onProgress: (ev: DownloadProgressEvent) => void
+  ): Promise<string> {
+    onProgress({ model_id: modelId, downloaded_bytes: 50, total_bytes: 100, percent: 50, done: false });
+    onProgress({ model_id: modelId, downloaded_bytes: 100, total_bytes: 100, percent: 100, done: true });
+    const found = this.models.find((m) => m.id === modelId);
+    if (found) {
+      found.downloaded = true;
+      found.local_path = `[DEMO]/models/${found.filename}`;
+    }
+    return `[DEMO]/models/${modelId}.bin`;
+  }
+
+  async deleteWhisperModel(modelId: string): Promise<void> {
+    const found = this.models.find((m) => m.id === modelId);
+    if (found) {
+      found.downloaded = false;
+      found.local_path = null;
+    }
+  }
+
+  async getConfigStatus(): Promise<ConfigStatusResponse> {
+    return {
+      demo_mode: true,
+      demo_env_forced: true,
+      gemini: {
+        configured: true,
+        model: "demo-offline-coach",
+        fallback_models: [],
+        issue: null,
+        issue_en: null,
+      },
+      obsidian: {
+        configured: true,
+        issues: [],
+        issues_en: [],
+        ffmpeg_available: false,
+      },
+      whisper: {
+        model: "kotoba-whisper-v2.0-q5",
+        loaded: false,
+        model_downloaded: true,
+        model_path: "[DEMO]/models/ggml-kotoba-whisper-v2.0-q5_0.bin",
+      },
+    };
+  }
+
+  async listClusters(): Promise<Cluster[]> {
+    return [...this.clusters].sort((a, b) => a.sessions_count - b.sessions_count);
+  }
+
+  async createCluster(payload: ClusterUpsertPayload): Promise<Cluster> {
+    const created: Cluster = { ...payload, sessions_count: 0, last_practiced: null };
+    this.clusters.push(created);
+    return created;
+  }
+
+  async updateCluster(clusterId: string, payload: ClusterUpsertPayload): Promise<Cluster> {
+    const idx = this.clusters.findIndex((c) => c.id === clusterId);
+    if (idx < 0) throw new Error(`Cluster not found: ${clusterId}`);
+    const updated: Cluster = { ...this.clusters[idx], ...payload };
+    this.clusters[idx] = updated;
+    return updated;
+  }
+
+  async deleteCluster(clusterId: string): Promise<void> {
+    this.clusters = this.clusters.filter((c) => c.id !== clusterId);
+  }
+
+  async generateDrill(
+    clusterId: string,
+    _mode: PracticeMode,
+    lang: LangCode
+  ): Promise<DrillGenerateResponse> {
+    this.ctx.onModelUsed("demo-offline-coach");
+    const cluster = this.clusters.find((c) => c.id === clusterId) ?? this.clusters[0];
+    const f0 = cluster.forms[0] ?? "〜そう";
+    const cards = Array.from({ length: 6 }, (_, i) => ({
+      context_fr:
+        lang === "fr"
+          ? `Scénario #${i + 1} : tu observes directement le ciel qui s'assombrit avant de sortir.`
+          : `Scenario #${i + 1}: you look up at dark gray clouds right before stepping outside.`,
+      target_form: cluster.forms[i % cluster.forms.length] ?? f0,
+      natural_jp: "うわ、もうすぐ雨が降りそうだね。傘を持っていこう。",
+      explanation_fr:
+        lang === "fr"
+          ? `Observation directe : ${f0} convient parfaitement ici.`
+          : `Direct visual impression: ${f0} fits naturally here.`,
+    }));
+    return { cluster_id: cluster.id, model_used: "demo-offline-coach", cards };
+  }
+
+  async transcribePcm(_samples: number[], take: 1 | 2): Promise<TranscribeResponse> {
+    return {
+      transcript:
+        take === 2
+          ? "夕方になって空が急に暗くなって、もうすぐ雨が降りそうだったから、濡れないように急いで駅まで歩いたよ。"
+          : "今日夕方、空が暗くなって雨が降るらしいと思います。だから早く家に帰るために走りました。",
+      temp_audio_id: `demo_${take}`,
+    };
+  }
+
+  async generateOralFeedback(payload: {
+    cluster_id: string;
+    topic: string;
+    transcript_take1: string;
+    self_audit: string;
+    lang: LangCode;
+  }): Promise<FeedbackResponse> {
+    this.ctx.onModelUsed("demo-offline-coach");
+    return {
+      structure_errors: [
+        {
+          original: "雨が降るらしいと思います",
+          corrected: "もうすぐ雨が降りそうだなと思う",
+          reason:
+            payload.lang === "fr"
+              ? "Observation directe du ciel : utilise 〜そう."
+              : "Direct visual cue: use 〜そう instead of hearsay.",
+        },
+      ],
+      native_version:
+        "夕方になったら空が急に暗くなって、もうすぐ雨が降りそうだったんだよね。濡れないように急いで駅まで歩いたよ。",
+      missed_opportunities: [
+        payload.lang === "fr"
+          ? "Place 〜そう dès le début pour décrire ce que tu vois."
+          : "Drop 〜そう right at the start to react to what you directly observed.",
+      ],
+      take2_keywords: ["空が急に暗くなって", "雨が降りそうだった", "濡れないように", "急いで駅まで"],
+      error_categories: ["choix-nuance", "calque-fr", "particules"],
+      suggested_mission: "もうすぐ雨が降りそうだから傘を持っていく",
+      register_notes: null,
+      model_used: "demo-offline-coach",
+    };
+  }
+
+  async generateWrittenFeedback(payload: {
+    cluster_id: string;
+    topic: string;
+    draft_take1: string;
+    self_audit: string;
+    written_format: WrittenFormat;
+    register_style: JapaneseRegister;
+    lang: LangCode;
+  }): Promise<FeedbackResponse> {
+    this.ctx.onModelUsed("demo-offline-coach");
+    return {
+      structure_errors: [
+        {
+          original: "会議について",
+          corrected: "本日の打ち合わせの件ですが",
+          reason:
+            payload.lang === "fr"
+              ? "Formule d'ouverture plus naturelle en contexte pro."
+              : "More natural workplace opening phrase.",
+        },
+      ],
+      native_version:
+        "お疲れ様です。本日の打ち合わせの件ですが、想定より作業が増えそうなため、念のため15分ほど早めに開始できればと思います。",
+      missed_opportunities: ["Use 〜そうなため to connect a direct forecast cleanly."],
+      take2_keywords: ["本日の打ち合わせ", "作業が増えそうなため", "早めに開始できれば", "ご確認のほど"],
+      error_categories: ["registre", "choix-nuance", "particules"],
+      suggested_mission: "想定より時間がかかりそうなため、早めに共有いたします",
+      register_notes:
+        payload.lang === "fr"
+          ? `Registre (${payload.register_style}) cohérent : évite de mélanger だ et です.`
+          : `Target register (${payload.register_style}): keep polite verb endings consistent.`,
+      model_used: "demo-offline-coach",
+    };
+  }
+
+  async saveSession(payload: {
+    cluster_id: string;
+    mode: PracticeMode;
+    written_format: WrittenFormat | null;
+    register_style: JapaneseRegister | null;
+    topic: string;
+    temp_audio_id_take1: string | null;
+    transcript_take1: string;
+    self_audit: string;
+    feedback: FeedbackResponse;
+    temp_audio_id_take2: string | null;
+    transcript_take2: string | null;
+    mission_24h: string;
+    lang: LangCode;
+  }): Promise<SessionSaveResponse> {
+    const cluster = this.clusters.find((c) => c.id === payload.cluster_id) ?? this.clusters[0];
+    const updated: Cluster = {
+      ...cluster,
+      sessions_count: cluster.sessions_count + 1,
+      last_practiced: "2026-12-15",
+    };
+    const filename = `2026-12-15_170000_${cluster.id}_${payload.mode}.md`;
+    this.missions.unshift({
+      id: `demo-${Date.now()}`,
+      date: "2026-12-15",
+      mode: payload.mode,
+      cluster_id: cluster.id,
+      cluster_title: cluster.title,
+      mission_24h: payload.mission_24h || payload.feedback.suggested_mission,
+      mission_done: false,
+    });
+    return {
+      note_path: `[DEMO VAULT]/${filename}`,
+      note_filename: filename,
+      audio_files: payload.mode === "oral" ? [`2026-12-15_${cluster.id}_prise1.wav`] : [],
+      ffmpeg_used: false,
+      markdown_preview: `---\ndate: 2026-12-15\ntype: jp-output-session\nmode: ${payload.mode}\ncluster: ${cluster.id}\n---\n\n- [ ] Use « ${payload.mission_24h} » in a real conversation\n`,
+      demo_mode: true,
+      updated_cluster: updated,
+    };
+  }
+
+  async getDashboardSummary(): Promise<DashboardSummary> {
+    const completed = this.missions.filter((m) => m.mission_done).length;
+    return {
+      total_sessions: this.missions.length,
+      oral_sessions: this.missions.filter((m) => m.mode === "oral").length,
+      written_sessions: this.missions.filter((m) => m.mode === "written").length,
+      take2_completion_rate: 67,
+      unique_practice_days: 3,
+      last_session_date: "2026-12-15",
+      error_breakdown: [
+        { category: "particules", count: 3 },
+        { category: "choix-nuance", count: 2 },
+        { category: "registre", count: 1 },
+      ],
+      missions: [...this.missions],
+      missions_completed: completed,
+      missions_total: this.missions.length,
+      clusters_practiced: 3,
+      clusters_total: this.clusters.length,
+    };
+  }
+
+  async toggleMission(entryId: string, done: boolean): Promise<{ id: string; mission_done: boolean }> {
+    const found = this.missions.find((m) => m.id === entryId);
+    if (found) found.mission_done = done;
+    return { id: entryId, mission_done: done };
+  }
+}
+
+export function createApiClient(ctx: ApiClientContext): KuchiguseApi {
+  return isTauriRuntime() ? new TauriApiClient(ctx) : new BrowserDemoApiClient(ctx);
 }

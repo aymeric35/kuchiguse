@@ -2,7 +2,6 @@
 .env
 __pycache__/
 *.pyc
-*.pyo
 .pytest_cache/
 .ruff_cache/
 .coverage
@@ -14,3 +13,5 @@ frontend/dist/
 frontend/coverage/
 frontend/playwright-report/
 frontend/test-results/
+src-tauri/target/
+src-tauri/gen/

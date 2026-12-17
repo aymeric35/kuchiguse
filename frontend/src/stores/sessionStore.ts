@@ -92,7 +92,7 @@ export const useSessionStore = defineStore("session", () => {
     }
   }
 
-  async function uploadAndTranscribe(take: 1 | 2, blob: Blob, filename: string, objectUrl?: string) {
+  async function transcribeSamples(take: 1 | 2, samples: number[], objectUrl?: string) {
     appStore.clearError();
     if (take === 1) {
       if (audioUrlTake1.value) URL.revokeObjectURL(audioUrlTake1.value);
@@ -106,7 +106,7 @@ export const useSessionStore = defineStore("session", () => {
     }
 
     try {
-      const res = await appStore.api.transcribeAudio(blob, filename);
+      const res = await appStore.api.transcribePcm(samples, take);
       if (take === 1) {
         tempAudioIdTake1.value = res.temp_audio_id;
         take1Text.value = res.transcript;
@@ -250,7 +250,7 @@ export const useSessionStore = defineStore("session", () => {
     setWrittenFormat,
     goToStep,
     generateDrill,
-    uploadAndTranscribe,
+    transcribeSamples,
     analyzeTake1,
     saveSession,
     resetSession,

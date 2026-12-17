@@ -1,9 +1,9 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { ApiClient } from "../shared/api/client";
+import { createApiClient, isTauriRuntime } from "../shared/api/client";
 import type { ConfigStatusResponse, LangCode } from "../shared/types/api";
 
-export type AppView = "practice" | "dashboard" | "clusters";
+export type AppView = "practice" | "dashboard" | "clusters" | "settings";
 
 function loadInitialLang(): LangCode {
   try {
@@ -15,6 +15,7 @@ function loadInitialLang(): LangCode {
 }
 
 function loadInitialDemo(): boolean {
+  if (!isTauriRuntime()) return true;
   try {
     return localStorage.getItem("kuchiguse_demo") === "true";
   } catch {
@@ -25,7 +26,7 @@ function loadInitialDemo(): boolean {
 export const useAppStore = defineStore("app", () => {
   const lang = ref<LangCode>(loadInitialLang());
   const demoMode = ref<boolean>(loadInitialDemo());
-  const demoEnvForced = ref<boolean>(false);
+  const demoEnvForced = ref<boolean>(!isTauriRuntime());
   const activeView = ref<AppView>("practice");
   const configStatus = ref<ConfigStatusResponse | null>(null);
   const primaryModel = ref<string | null>(null);
@@ -34,7 +35,7 @@ export const useAppStore = defineStore("app", () => {
   const errorMessage = ref<string | null>(null);
   const configBannerDismissed = ref<boolean>(false);
 
-  const api = new ApiClient({
+  const api = createApiClient({
     isDemo: () => demoMode.value || demoEnvForced.value,
     onModelUsed: (model) => {
       lastModelUsed.value = model;
