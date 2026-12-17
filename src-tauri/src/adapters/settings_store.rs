@@ -1,4 +1,5 @@
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -36,10 +37,35 @@ impl SettingsStore {
         }
         let json = serde_json::to_string_pretty(settings)?;
         let tmp_path = self.path.with_extension("json.tmp");
-        fs::write(&tmp_path, format!("{json}\n"))?;
+        write_private_file(&tmp_path, format!("{json}\n").as_bytes())?;
         fs::rename(&tmp_path, &self.path)?;
         Ok(())
     }
+}
+
+/// Writes bytes to a file restricted to owner read/write (0o600) on Unix
+/// so local API keys are never readable by other OS users.
+fn write_private_file(path: &PathBuf, bytes: &[u8]) -> std::io::Result<()> {
+    let mut opts = OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+
+    let mut file = opts.open(path)?;
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(fs::Permissions::from_mode(0o600))?;
+    }
+
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -50,7 +76,8 @@ mod tests {
     #[test]
     fn loads_default_then_persists_settings_atomically() {
         let dir = tempdir().unwrap();
-        let store = SettingsStore::new(dir.path().join("settings.json"));
+        let settings_path = dir.path().join("settings.json");
+        let store = SettingsStore::new(settings_path.clone());
         let initial = store.load().unwrap();
         assert!(!initial.has_valid_api_key());
         assert_eq!(initial.gemini_model, "gemini-4-hydrogen");
@@ -63,5 +90,12 @@ mod tests {
         let reloaded = store.load().unwrap();
         assert!(reloaded.has_valid_api_key());
         assert_eq!(reloaded.obsidian_vault_dir, "/tmp/vault");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&settings_path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
     }
 }

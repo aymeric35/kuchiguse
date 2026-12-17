@@ -39,7 +39,7 @@ impl AppState {
             clusters: JsonClusterRepository::new(data_dir.join("clusters.json")),
             history: JsonHistoryRepository::new(data_dir.join("history.json")),
             gemini: GeminiCoachAdapter::default(),
-            whisper: WhisperRsAdapter::new(std::env::temp_dir().join("kuchiguse_audio")),
+            whisper: WhisperRsAdapter::new(data_dir.join("tmp_audio")),
             models: ModelManager::new(data_dir.join("models")),
             demo: DemoAdapters::default(),
         }

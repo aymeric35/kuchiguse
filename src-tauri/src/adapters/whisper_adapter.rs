@@ -1,4 +1,5 @@
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -71,10 +72,23 @@ impl WhisperRsAdapter {
             ));
         }
         fs::create_dir_all(&self.temp_dir)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&self.temp_dir, fs::Permissions::from_mode(0o700));
+        }
         let audio_id = Uuid::new_v4().simple().to_string();
         let dest = self.temp_dir.join(format!("{audio_id}.wav"));
         let wav_bytes = encode_pcm_f32_to_wav(samples, WHISPER_SAMPLE_RATE);
-        fs::write(&dest, wav_bytes)?;
+        let mut opts = OpenOptions::new();
+        opts.write(true).create(true).truncate(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut file = opts.open(&dest)?;
+        file.write_all(&wav_bytes)?;
         Ok((audio_id, dest))
     }
 

@@ -139,6 +139,13 @@ impl GeminiCoachAdapter {
         let mut attempts: Vec<(String, String)> = Vec::new();
 
         for (idx, model_name) in models.iter().enumerate() {
+            if !is_valid_model_id(model_name) {
+                return Err(AppError::Configuration(if lang.is_fr() {
+                    format!("Nom de modèle Gemini invalide : '{model_name}'. Utilisez uniquement lettres, chiffres, '-', '_' ou '.'.")
+                } else {
+                    format!("Invalid Gemini model name: '{model_name}'. Only ASCII letters, digits, '-', '_', and '.' are allowed.")
+                }));
+            }
             let url = format!(
                 "{}/v1beta/models/{}:generateContent",
                 self.base_url.trim_end_matches('/'),
@@ -413,6 +420,15 @@ impl GeminiCoachAdapter {
     }
 }
 
+fn is_valid_model_id(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 100
+        && !name.contains("..")
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -520,5 +536,27 @@ mod tests {
             )
             .await;
         assert!(res.is_err());
+    }
+
+    #[tokio::test]
+    async fn rejects_malformed_model_name_before_http_call() {
+        let server = MockServer::start().await;
+        let adapter = GeminiCoachAdapter::new(server.uri());
+        let settings = UserSettings {
+            gemini_api_key: "valid-key".into(),
+            gemini_model: "../../evil?x=1".into(),
+            gemini_fallback_models: vec![],
+            ..UserSettings::default()
+        };
+
+        let res = adapter
+            .generate_drill(
+                &settings,
+                &sample_cluster(),
+                PracticeMode::Oral,
+                LangCode::En,
+            )
+            .await;
+        assert!(matches!(res, Err(AppError::Configuration(_))));
     }
 }
