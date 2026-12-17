@@ -383,6 +383,20 @@ pub struct ConfigStatusResponse {
     pub whisper: WhisperConfigStatus,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct JapaneseToken {
+    /// Exact surface slice from the original text (lossless concatenation).
+    pub surface: String,
+    /// Hiragana reading for kanji-bearing tokens (None for pure kana/punctuation/unknown).
+    pub reading: Option<String>,
+    /// Dictionary/base form when conjugated or inflected (e.g., 遅れ -> 遅れる).
+    pub base_form: Option<String>,
+    /// Hiragana reading of the base form when `base_form` is present.
+    pub base_reading: Option<String>,
+    /// True if `surface` contains at least one kanji character.
+    pub has_kanji: bool,
+}
+
 pub fn normalize_error_categories(categories: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     for cat in categories {

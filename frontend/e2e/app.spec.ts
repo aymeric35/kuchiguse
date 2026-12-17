@@ -26,6 +26,19 @@ test.describe("Kuchiguse E2E + WCAG 2.1 AA Accessibility", () => {
     await expect(page.getByText(/Answer revealed/i)).toBeVisible();
     await expectNoA11yViolations(page, "Step 1 Drill revealed");
 
+    // Kanji reading hover lookup + Furigana toggle + WCAG 2.1 AA check
+    const firstKanji = page.getByTestId("kanji-token").first();
+    await expect(firstKanji).toBeVisible();
+    await firstKanji.hover();
+    await expect(page.getByTestId("kanji-tooltip")).toBeVisible();
+    await expect(page.getByTestId("kanji-tooltip")).toContainText("あめ");
+    await expectNoA11yViolations(page, "Step 1 Drill kanji hover tooltip");
+
+    await page.getByTestId("furigana-toggle-btn").click();
+    await expect(page.locator("ruby rt").first()).toBeVisible();
+    await expectNoA11yViolations(page, "Step 1 Drill with Furigana enabled");
+    await page.getByTestId("furigana-toggle-btn").click();
+
     // Jump to Step 2 Oral
     await page.getByRole("button", { name: /End drill/i }).click();
     await expect(page.getByRole("heading", { name: /Take 1/i })).toBeVisible();

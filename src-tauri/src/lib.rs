@@ -40,6 +40,7 @@ pub fn run() {
             commands::save_session,
             commands::get_dashboard_summary,
             commands::toggle_mission,
+            commands::tokenize_japanese,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kuchiguse Tauri application");

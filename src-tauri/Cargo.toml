@@ -25,6 +25,7 @@ futures-util = "0.3"
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v4"] }
 whisper-rs = "0.16"
+lindera = { version = "7", default-features = false, features = ["embed-ipadic"] }
 
 [dev-dependencies]
 tempfile = "3"

@@ -23,10 +23,19 @@ function loadInitialDemo(): boolean {
   }
 }
 
+function loadInitialFurigana(): boolean {
+  try {
+    return localStorage.getItem("kuchiguse_furigana") === "true";
+  } catch {
+    return false;
+  }
+}
+
 export const useAppStore = defineStore("app", () => {
   const lang = ref<LangCode>(loadInitialLang());
   const demoMode = ref<boolean>(loadInitialDemo());
   const demoEnvForced = ref<boolean>(!isTauriRuntime());
+  const showFurigana = ref<boolean>(loadInitialFurigana());
   const activeView = ref<AppView>("practice");
   const configStatus = ref<ConfigStatusResponse | null>(null);
   const primaryModel = ref<string | null>(null);
@@ -47,6 +56,15 @@ export const useAppStore = defineStore("app", () => {
     document.documentElement.lang = next;
     try {
       localStorage.setItem("kuchiguse_lang", next);
+    } catch {
+      // ignore storage failure
+    }
+  }
+
+  function setShowFurigana(enabled: boolean) {
+    showFurigana.value = enabled;
+    try {
+      localStorage.setItem("kuchiguse_furigana", String(enabled));
     } catch {
       // ignore storage failure
     }
@@ -93,6 +111,7 @@ export const useAppStore = defineStore("app", () => {
     lang,
     demoMode,
     demoEnvForced,
+    showFurigana,
     activeView,
     configStatus,
     primaryModel,
@@ -102,6 +121,7 @@ export const useAppStore = defineStore("app", () => {
     configBannerDismissed,
     api,
     setLang,
+    setShowFurigana,
     setDemoMode,
     showError,
     clearError,

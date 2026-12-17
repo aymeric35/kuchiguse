@@ -80,6 +80,19 @@ async function toggleDemo() {
     <div class="topbar-right">
       <button
         type="button"
+        class="furigana-pill"
+        :class="{ active: appStore.showFurigana }"
+        :aria-pressed="appStore.showFurigana"
+        :title="appStore.showFurigana ? msg.furiganaHintOn : msg.furiganaHintOff"
+        data-testid="furigana-toggle-btn"
+        @click="appStore.setShowFurigana(!appStore.showFurigana)"
+      >
+        <span class="jp" aria-hidden="true">ふり</span>
+        <span>{{ msg.furiganaLabel }}</span>
+      </button>
+
+      <button
+        type="button"
         class="demo-pill"
         :class="{ active: appStore.demoMode }"
         :aria-pressed="appStore.demoMode"
@@ -203,6 +216,7 @@ async function toggleDemo() {
 }
 
 .demo-pill,
+.furigana-pill,
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -216,9 +230,16 @@ async function toggleDemo() {
   font-family: inherit;
 }
 
-.demo-pill {
+.demo-pill,
+.furigana-pill {
   cursor: pointer;
   font-weight: 600;
+}
+
+.furigana-pill.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.6);
+  color: #e0f2fe;
 }
 
 .demo-pill.active {

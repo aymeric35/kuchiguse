@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::adapters::demo_adapters::DemoAdapters;
 use crate::adapters::gemini_adapter::GeminiCoachAdapter;
+use crate::adapters::japanese_tokenizer::JapaneseTokenizerAdapter;
 use crate::adapters::json_cluster_repo::JsonClusterRepository;
 use crate::adapters::json_history_repo::JsonHistoryRepository;
 use crate::adapters::model_downloader::ModelManager;
@@ -16,8 +17,8 @@ use crate::adapters::whisper_adapter::WhisperRsAdapter;
 use crate::domain::models::{
     normalize_error_categories, Cluster, ClusterUpsertPayload, ConfigStatusResponse,
     DrillGenerateResponse, FeedbackResult, FeedbackWithModel, GeminiConfigStatus, HistoryEntry,
-    JapaneseRegister, LangCode, ObsidianConfigStatus, PracticeMode, SessionExportData,
-    SessionSaveResponse, TranscribeResponse, UserSettings, WhisperConfigStatus,
+    JapaneseRegister, JapaneseToken, LangCode, ObsidianConfigStatus, PracticeMode,
+    SessionExportData, SessionSaveResponse, TranscribeResponse, UserSettings, WhisperConfigStatus,
     WhisperModelCatalogItem, WrittenFormat,
 };
 use crate::domain::sorting::{compute_dashboard_summary, DashboardSummary};
@@ -29,6 +30,7 @@ pub struct AppState {
     pub gemini: GeminiCoachAdapter,
     pub whisper: WhisperRsAdapter,
     pub models: ModelManager,
+    pub tokenizer: JapaneseTokenizerAdapter,
     pub demo: DemoAdapters,
 }
 
@@ -41,6 +43,7 @@ impl AppState {
             gemini: GeminiCoachAdapter::default(),
             whisper: WhisperRsAdapter::new(data_dir.join("tmp_audio")),
             models: ModelManager::new(data_dir.join("models")),
+            tokenizer: JapaneseTokenizerAdapter::default(),
             demo: DemoAdapters::default(),
         }
     }
@@ -526,4 +529,14 @@ pub fn toggle_mission(
             .toggle_mission(&entry_id, done)
             .map_err(err_str)
     }
+}
+
+// --- Offline Japanese Kanji Reading Lookup (Lindera IPADIC) ---
+
+#[tauri::command]
+pub fn tokenize_japanese(
+    text: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<JapaneseToken>, String> {
+    state.tokenizer.tokenize(&text).map_err(err_str)
 }

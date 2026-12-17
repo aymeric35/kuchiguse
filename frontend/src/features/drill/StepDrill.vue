@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useClusterStore } from "../../stores/clusterStore";
 import { useSessionStore } from "../../stores/sessionStore";
 import { useI18n } from "../../shared/i18n/useI18n";
+import JapaneseText from "../../components/JapaneseText.vue";
 
 const clusterStore = useClusterStore();
 const sessionStore = useSessionStore();
@@ -257,8 +258,15 @@ onUnmounted(() => {
       <p class="drill-prompt">{{ currentCard.context_fr }}</p>
 
       <div v-if="sessionStore.drillRevealed" class="drill-answer">
-        <span class="badge badge-green jp">{{ currentCard.target_form }}</span>
-        <div class="drill-natural-jp">{{ currentCard.natural_jp }}</div>
+        <div class="drill-answer-head">
+          <span class="badge badge-green jp">
+            <JapaneseText :text="currentCard.target_form" />
+          </span>
+          <span class="lookup-hint">{{ msg.kanjiLookupHint }}</span>
+        </div>
+        <div class="drill-natural-jp">
+          <JapaneseText :text="currentCard.natural_jp" />
+        </div>
         <p class="drill-explanation">{{ currentCard.explanation_fr }}</p>
       </div>
 
@@ -476,6 +484,19 @@ onUnmounted(() => {
   border-radius: var(--radius-sm);
   padding: 16px;
   margin-bottom: 16px;
+}
+
+.drill-answer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lookup-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
 }
 
 .drill-natural-jp {
