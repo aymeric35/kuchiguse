@@ -1,6 +1,6 @@
 [package]
 name = "kuchiguse"
-version = "3.0.0"
+version = "3.1.0"
 description = "Kuchiguse — Local Japanese Oral & Written Output Cockpit (Tauri v2 + Rust + Whisper + Gemini + Obsidian)"
 authors = ["aymeric"]
 edition = "2021"
