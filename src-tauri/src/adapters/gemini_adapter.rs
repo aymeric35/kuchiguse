@@ -262,12 +262,16 @@ impl GeminiCoachAdapter {
             (
                 format!(
                     "Tu es un coach exigeant de japonais (niveau N4/N3) pour un apprenant francophone.\n\
-                     Génère EXACTEMENT 6 micro-scénarios concrets du quotidien couvrant TOUTES les formes du cluster.\n\
-                     Rédige `context_fr` et `explanation_fr` en FRANÇAIS clair.\n\
-                     `natural_jp` doit être en {style}, court et idiomatique, JAMAIS scolaire."
+                     Génère EXACTEMENT 6 micro-scénarios concrets et logiques du quotidien couvrant TOUTES les formes du cluster.\n\
+                     Règles impératives de qualité :\n\
+                     1. Cohérence factuelle stricte : `natural_jp` DOIT correspondre fidèlement à CHAQUE fait concret de `context_fr` (même cause, même action, même intention : ne remplace jamais un détail comme une grève par un simple retard, et si `context_fr` dit que tu t'excuses ou remercies, inclus-le dans `natural_jp`).\n\
+                     2. Scénarios réalistes : `context_fr` doit décrire une situation crédible et précise (avec l'interlocuteur : ami, collègue, supérieur, serveur…), sans donner la forme japonaise cible.\n\
+                     3. Cohérence du registre et du lexique : `natural_jp` doit être en {style}, court et idiomatique, JAMAIS scolaire, avec un vocabulaire et une politesse (タメ口 / です・ます / 敬語) parfaitement adaptés à l'interlocuteur (ex. pas de mots formels d'annonce officielle comme 電車の遅延 dans une phrase familière entre amis).\n\
+                     4. Forme cible et explication contrastive : `target_form` doit reprendre exactement une des formes du cluster et apparaître réellement dans `natural_jp`. `explanation_fr` explique brièvement pourquoi cette forme s'impose ici plutôt qu'une autre forme du cluster.\n\
+                     Rédige `context_fr` et `explanation_fr` en FRANÇAIS clair."
                 ),
                 format!(
-                    "Cluster : {} ({}, {})\nFormes : {}\nRègle : {}\nGénère 6 cartes de Decision Drill.",
+                    "Cluster : {} ({}, {})\nFormes : {}\nRègle : {}\nGénère 6 cartes de Decision Drill parfaitement cohérentes entre `context_fr` et `natural_jp`.",
                     cluster.title, cluster.id, cluster.level, forms_str, cluster.decision_rule
                 ),
             )
@@ -280,12 +284,16 @@ impl GeminiCoachAdapter {
             (
                 format!(
                     "You are a sharp Japanese coach (JLPT N4/N3) for an English-speaking learner.\n\
-                     Generate EXACTLY 6 concrete everyday micro-scenarios covering ALL forms in the cluster.\n\
-                     Write BOTH `context_fr` and `explanation_fr` strictly in clear ENGLISH.\n\
-                     `natural_jp` must be {style}, concise and idiomatic — NEVER stiff textbook style."
+                     Generate EXACTLY 6 concrete, logically realistic everyday micro-scenarios covering ALL forms in the cluster.\n\
+                     Mandatory quality rules:\n\
+                     1. Strict factual alignment: `natural_jp` MUST match EVERY concrete detail of `context_fr` (same cause, same action, same intent — never swap a detail like a strike for a generic train delay, and if `context_fr` says you apologize or thank someone, include that in `natural_jp`).\n\
+                     2. Realistic scenarios: `context_fr` must describe a natural, plausible real-life situation (specifying the interlocutor: friend, coworker, boss, waiter, etc.) without spoiling the target Japanese form.\n\
+                     3. Register & lexical consistency: `natural_jp` must be {style}, concise and idiomatic — NEVER stiff textbook style — with politeness (casual / です・ます / keigo) and word choices matching the interlocutor (e.g. avoid stiff announcement nouns like 電車の遅延 in casual speech with a friend).\n\
+                     4. Target form & contrastive explanation: `target_form` must be one of the cluster's forms and actually appear in `natural_jp`. `explanation_fr` briefly explains why this form fits better here than the other forms in the cluster.\n\
+                     Write BOTH `context_fr` and `explanation_fr` strictly in clear ENGLISH."
                 ),
                 format!(
-                    "Cluster: {} ({}, {})\nForms: {}\nRule: {}\nGenerate 6 realistic Decision Drill cards in English.",
+                    "Cluster: {} ({}, {})\nForms: {}\nRule: {}\nGenerate 6 realistic Decision Drill cards in English where every `natural_jp` matches `context_fr` faithfully.",
                     cluster.title, cluster.id, cluster.level, forms_str, cluster.decision_rule
                 ),
             )
@@ -296,7 +304,7 @@ impl GeminiCoachAdapter {
             &system_instruction,
             &user_prompt,
             Self::drill_schema(),
-            0.7,
+            0.5,
             lang,
         )
         .await
