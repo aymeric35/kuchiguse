@@ -107,7 +107,69 @@ impl JapaneseTokenizerAdapter {
             });
         }
 
+        disambiguate_contextual_readings(&mut out);
+
         Ok(out)
+    }
+}
+
+/// Weather precipitation nouns that strongly select 降る (ふり) over 降りる (おり).
+const PRECIPITATION_NOUNS: &[&str] = &[
+    "雨",
+    "雪",
+    "大雨",
+    "小雨",
+    "霧雨",
+    "通り雨",
+    "にわか雨",
+    "長雨",
+    "梅雨",
+    "雷雨",
+    "大雪",
+    "小雪",
+    "粉雪",
+    "吹雪",
+    "雹",
+    "霰",
+    "みぞれ",
+];
+
+fn is_clause_boundary(surface: &str) -> bool {
+    matches!(surface, "。" | "！" | "？" | "!" | "?" | "\n")
+}
+
+/// Fixes well-known IPADIC bigram disambiguation blind spots using a short clause window.
+/// For example, IPADIC scores `雨が降りそう` as `降りる (おり)` instead of `降る (ふり)`.
+fn disambiguate_contextual_readings(tokens: &mut [JapaneseToken]) {
+    for i in 0..tokens.len() {
+        if tokens[i].surface == "降り" {
+            let mut saw_precipitation = false;
+            let mut saw_wo_particle = false;
+
+            let start = i.saturating_sub(4);
+            for prev in tokens[start..i].iter().rev() {
+                if is_clause_boundary(&prev.surface) {
+                    break;
+                }
+                if prev.surface == "を" {
+                    saw_wo_particle = true;
+                }
+                if PRECIPITATION_NOUNS.contains(&prev.surface.as_str()) {
+                    saw_precipitation = true;
+                    break;
+                }
+            }
+
+            if saw_precipitation && !saw_wo_particle {
+                tokens[i].reading = Some("ふり".to_string());
+                tokens[i].base_form = Some("降る".to_string());
+                tokens[i].base_reading = Some("ふる".to_string());
+            } else if saw_wo_particle {
+                tokens[i].reading = Some("おり".to_string());
+                tokens[i].base_form = Some("降りる".to_string());
+                tokens[i].base_reading = Some("おりる".to_string());
+            }
+        }
     }
 }
 
@@ -234,5 +296,24 @@ mod tests {
         let tokens = adapter.tokenize(multiline).unwrap();
         let reconstructed: String = tokens.iter().map(|t| t.surface.as_str()).collect();
         assert_eq!(reconstructed, multiline);
+    }
+
+    #[test]
+    fn disambiguates_furu_vs_oriru_from_clause_context() {
+        let adapter = JapaneseTokenizerAdapter::default();
+
+        let rain_tokens = adapter
+            .tokenize("うわ、もうすぐ雨が降りそうだね。")
+            .unwrap();
+        let rain_furi = rain_tokens.iter().find(|t| t.surface == "降り").unwrap();
+        assert_eq!(rain_furi.reading.as_deref(), Some("ふり"));
+        assert_eq!(rain_furi.base_form.as_deref(), Some("降る"));
+        assert_eq!(rain_furi.base_reading.as_deref(), Some("ふる"));
+
+        let train_tokens = adapter.tokenize("次の駅で電車を降りそうだ。").unwrap();
+        let train_ori = train_tokens.iter().find(|t| t.surface == "降り").unwrap();
+        assert_eq!(train_ori.reading.as_deref(), Some("おり"));
+        assert_eq!(train_ori.base_form.as_deref(), Some("降りる"));
+        assert_eq!(train_ori.base_reading.as_deref(), Some("おりる"));
     }
 }

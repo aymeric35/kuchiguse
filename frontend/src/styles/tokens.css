@@ -24,7 +24,7 @@
   --radius-sm: 9px;
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-jp: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-jp: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Meiryo", "IPAPGothic", "IPAexGothic", "IPAGothic", "TakaoPGothic", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, monospace;
 }
 

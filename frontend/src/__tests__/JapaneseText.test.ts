@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 import JapaneseText from "../components/JapaneseText.vue";
+import { splitKanjiRuby } from "../shared/japanese/ruby";
 import { useAppStore } from "../stores/appStore";
 
 describe("JapaneseText kanji reading lookup", () => {
@@ -47,7 +48,7 @@ describe("JapaneseText kanji reading lookup", () => {
     expect(tooltip2.textContent).toContain("おくれる");
   });
 
-  it("renders inline ruby furigana when global showFurigana is enabled", async () => {
+  it("renders okurigana-aligned inline ruby furigana when global showFurigana is enabled", async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     const appStore = useAppStore();
@@ -61,7 +62,23 @@ describe("JapaneseText kanji reading lookup", () => {
     await waitFor(() => {
       const rts = Array.from(container.querySelectorAll("ruby rt")).map((el) => el.textContent);
       expect(rts).toContain("でんしゃ");
-      expect(rts).toContain("おくれ");
+      // Trailing okurigana れ is kept outside <ruby>, so only おく sits above 遅
+      expect(rts).toContain("おく");
     });
+
+    expect(splitKanjiRuby("降り", "ふり")).toEqual([
+      { text: "降", reading: "ふ" },
+      { text: "り", reading: null },
+    ]);
+    expect(splitKanjiRuby("持っ", "もっ")).toEqual([
+      { text: "持", reading: "も" },
+      { text: "っ", reading: null },
+    ]);
+    expect(splitKanjiRuby("打ち合わせ", "うちあわせ")).toEqual([
+      { text: "打", reading: "う" },
+      { text: "ち", reading: null },
+      { text: "合", reading: "あ" },
+      { text: "わせ", reading: null },
+    ]);
   });
 });

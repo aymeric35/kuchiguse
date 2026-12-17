@@ -2,6 +2,7 @@
 import { ref, watch } from "vue";
 import { useAppStore } from "../stores/appStore";
 import { useI18n } from "../shared/i18n/useI18n";
+import { splitKanjiRuby } from "../shared/japanese/ruby";
 import type { JapaneseToken } from "../shared/types/api";
 
 const MAX_CACHE_ENTRIES = 500;
@@ -73,7 +74,7 @@ function tokenAriaLabel(tok: JapaneseToken): string {
 </script>
 
 <template>
-  <span class="jp-text-root">
+  <span class="jp-text-root" lang="ja">
     <template v-if="tokens.length === 0">{{ text }}</template>
     <template v-else>
       <template v-for="(tok, idx) in tokens" :key="`${idx}-${tok.surface}`">
@@ -90,9 +91,17 @@ function tokenAriaLabel(tok: JapaneseToken): string {
           @blur="activeIdx = null"
           @keydown.escape="activeIdx = null"
         >
-          <ruby v-if="appStore.showFurigana" class="jp-ruby">
-            {{ tok.surface }}<rp>(</rp><rt>{{ tok.reading }}</rt><rp>)</rp>
-          </ruby>
+          <template v-if="appStore.showFurigana">
+            <template
+              v-for="(seg, segIdx) in splitKanjiRuby(tok.surface, tok.reading)"
+              :key="segIdx"
+            >
+              <ruby v-if="seg.reading" class="jp-ruby">
+                {{ seg.text }}<rp>(</rp><rt>{{ seg.reading }}</rt><rp>)</rp>
+              </ruby>
+              <template v-else>{{ seg.text }}</template>
+            </template>
+          </template>
           <template v-else>{{ tok.surface }}</template>
 
           <span
