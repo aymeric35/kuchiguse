@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 pub const DEFAULT_GEMINI_MODEL: &str = "gemini-4-hydrogen";
 pub const DEFAULT_FALLBACK_MODELS: &[&str] = &[
     "gemini-3.8-flash",
-    "gemini-3.6-flash",
+    "gemini-2.5-flash",
     "gemini-3.5-flash-lite",
 ];
 

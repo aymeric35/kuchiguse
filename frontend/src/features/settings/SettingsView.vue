@@ -14,13 +14,13 @@ const { msg } = useI18n();
 const form = ref<UserSettings>({
   gemini_api_key: "",
   gemini_model: "gemini-4-hydrogen",
-  gemini_fallback_models: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"],
+  gemini_fallback_models: ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"],
   obsidian_vault_dir: "",
   obsidian_audio_dir: "",
   whisper_model_id: "kotoba-whisper-v2.0-q5",
   demo_mode: false,
 });
-const fallbackText = ref("gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite");
+const fallbackText = ref("gemini-3.8-flash, gemini-2.5-flash, gemini-3.5-flash-lite");
 const showApiKey = ref(false);
 const saving = ref(false);
 const savedNotice = ref(false);

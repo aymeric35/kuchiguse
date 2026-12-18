@@ -12,11 +12,12 @@ use crate::domain::models::{
 };
 
 const DEFAULT_GEMINI_BASE_URL: &str = "https://generativelanguage.googleapis.com";
-const MODEL_COOLDOWN_SECS: u64 = 180;
+const TRANSIENT_COOLDOWN_SECS: u64 = 60;
+const QUOTA_OR_NOT_FOUND_COOLDOWN_SECS: u64 = 300;
 
 #[derive(Debug, Clone, Copy)]
 enum ThinkingProfile {
-    /// Fast structured drill generation (~2-5s on Gemini 3/4 with low thinking).
+    /// Fast structured drill generation (~2-8s on Gemini 3/4 with low thinking).
     Drill,
     /// Deeper linguistic nuance analysis for Oral/Written feedback.
     Feedback,
@@ -25,8 +26,8 @@ enum ThinkingProfile {
 impl ThinkingProfile {
     fn timeout(self) -> Duration {
         match self {
-            Self::Drill => Duration::from_secs(20),
-            Self::Feedback => Duration::from_secs(30),
+            Self::Drill => Duration::from_secs(30),
+            Self::Feedback => Duration::from_secs(40),
         }
     }
 
@@ -87,11 +88,11 @@ impl GeminiCoachAdapter {
         }
     }
 
-    fn mark_cooldown(&self, model_name: &str) {
+    fn mark_cooldown(&self, model_name: &str, secs: u64) {
         let mut map = self.cooldowns.lock().unwrap();
         map.insert(
             model_name.to_string(),
-            Instant::now() + Duration::from_secs(MODEL_COOLDOWN_SECS),
+            Instant::now() + Duration::from_secs(secs),
         );
     }
 
@@ -309,7 +310,12 @@ impl GeminiCoachAdapter {
                         attempts.push((model_name.clone(), err_msg.clone()));
 
                         if is_fallbackable {
-                            self.mark_cooldown(model_name);
+                            let cooldown_secs = if matches!(code, 404 | 429) {
+                                QUOTA_OR_NOT_FOUND_COOLDOWN_SECS
+                            } else {
+                                TRANSIENT_COOLDOWN_SECS
+                            };
+                            self.mark_cooldown(model_name, cooldown_secs);
                             if idx + 1 < models.len() {
                                 break;
                             }
@@ -336,7 +342,7 @@ impl GeminiCoachAdapter {
                             net_err.to_string()
                         };
                         attempts.push((model_name.clone(), reason.clone()));
-                        self.mark_cooldown(model_name);
+                        self.mark_cooldown(model_name, TRANSIENT_COOLDOWN_SECS);
                         if idx + 1 < models.len() {
                             break;
                         }
