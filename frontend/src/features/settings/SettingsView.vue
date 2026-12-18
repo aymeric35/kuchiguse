@@ -286,7 +286,7 @@ onMounted(() => {
           <p class="subtitle">{{ msg.settingsUpdatesDesc }}</p>
         </div>
         <span class="badge" data-testid="app-version-badge">
-          {{ msg.currentVersionLabel }}: v{{ appStore.appVersion || "3.1.0" }}
+          {{ msg.currentVersionLabel }}: v{{ appStore.appVersion || "3.2.0" }}
         </span>
       </div>
 
