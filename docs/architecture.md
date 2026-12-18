@@ -70,3 +70,11 @@ flowchart LR
 - [ADR 003 — Zero-Database File Persistence](adr/003-file-based-persistence-no-db.md)
 - [ADR 004 — Dual Oral & Written Active-Recall Loops](adr/004-oral-and-written-active-recall-loops.md)
 - [ADR 005 — Migration to Tauri v2 + Rust + `whisper-rs`](adr/005-tauri-v2-rust-whisper-rs.md)
+
+---
+
+## Future Technical Roadmap
+
+- **Upgrade Japanese Morphological Dictionary from IPADIC to UniDic (NINJAL):** IPADIC (2007) keeps the installer lightweight (~15 MB) and handles common N4/N3 homographs via contextual post-processing rules (`降り`, `間`, `方`, `後`, `何`). Migrating to **UniDic** (either embedded or downloaded on-demand in **Settings**, mirroring the Kotoba-Whisper model manager) would dramatically improve long-tail contextual reading accuracy for literary/advanced Japanese without relying on hand-maintained disambiguation rules.
+- **Yomitan-style Glosses (JMdict):** Enrich the kanji hover popover with concise EN/FR definitions alongside reading and dictionary base form.
+- **OS Keyring Secret Storage:** Store the Gemini API key in the native OS credential store (`keyring`) instead of `0600`-protected `settings.json`.
