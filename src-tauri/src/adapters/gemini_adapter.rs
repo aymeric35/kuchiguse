@@ -26,8 +26,8 @@ enum ThinkingProfile {
 impl ThinkingProfile {
     fn timeout(self) -> Duration {
         match self {
-            Self::Drill => Duration::from_secs(30),
-            Self::Feedback => Duration::from_secs(40),
+            Self::Drill => Duration::from_secs(20),
+            Self::Feedback => Duration::from_secs(35),
         }
     }
 
