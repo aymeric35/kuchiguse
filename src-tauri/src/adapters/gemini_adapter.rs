@@ -1,3 +1,7 @@
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -8,10 +12,44 @@ use crate::domain::models::{
 };
 
 const DEFAULT_GEMINI_BASE_URL: &str = "https://generativelanguage.googleapis.com";
+const TRANSIENT_COOLDOWN_SECS: u64 = 60;
+const QUOTA_OR_NOT_FOUND_COOLDOWN_SECS: u64 = 300;
+
+#[derive(Debug, Clone, Copy)]
+enum ThinkingProfile {
+    /// Fast structured drill generation (~2-8s on Gemini 3/4 with low thinking).
+    Drill,
+    /// Deeper linguistic nuance analysis for Oral/Written feedback.
+    Feedback,
+}
+
+impl ThinkingProfile {
+    fn timeout(self) -> Duration {
+        match self {
+            Self::Drill => Duration::from_secs(20),
+            Self::Feedback => Duration::from_secs(35),
+        }
+    }
+
+    fn thinking_level(self) -> &'static str {
+        match self {
+            Self::Drill => "low",
+            Self::Feedback => "medium",
+        }
+    }
+
+    fn thinking_budget(self) -> u32 {
+        match self {
+            Self::Drill => 512,
+            Self::Feedback => 1024,
+        }
+    }
+}
 
 pub struct GeminiCoachAdapter {
     client: reqwest::Client,
     base_url: String,
+    cooldowns: Mutex<HashMap<String, Instant>>,
 }
 
 impl Default for GeminiCoachAdapter {
@@ -23,10 +61,44 @@ impl Default for GeminiCoachAdapter {
 impl GeminiCoachAdapter {
     pub fn new(base_url: String) -> Self {
         let client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(45))
+            .connect_timeout(Duration::from_secs(10))
             .build()
             .unwrap_or_default();
-        Self { client, base_url }
+        Self {
+            client,
+            base_url,
+            cooldowns: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn filter_active_models(&self, chain: &[String]) -> Vec<String> {
+        let now = Instant::now();
+        let mut map = self.cooldowns.lock().unwrap();
+        map.retain(|_, until| *until > now);
+        let active: Vec<String> = chain
+            .iter()
+            .filter(|m| !map.contains_key(m.as_str()))
+            .cloned()
+            .collect();
+        if active.is_empty() {
+            // Never lock the user out if every model recently failed
+            chain.to_vec()
+        } else {
+            active
+        }
+    }
+
+    fn mark_cooldown(&self, model_name: &str, secs: u64) {
+        let mut map = self.cooldowns.lock().unwrap();
+        map.insert(
+            model_name.to_string(),
+            Instant::now() + Duration::from_secs(secs),
+        );
+    }
+
+    fn clear_cooldown(&self, model_name: &str) {
+        let mut map = self.cooldowns.lock().unwrap();
+        map.remove(model_name);
     }
 
     pub fn get_config_status(settings: &UserSettings) -> GeminiConfigStatus {
@@ -117,6 +189,7 @@ impl GeminiCoachAdapter {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn call_with_fallback<T: DeserializeOwned>(
         &self,
         settings: &UserSettings,
@@ -124,6 +197,7 @@ impl GeminiCoachAdapter {
         user_prompt: &str,
         schema: Value,
         temperature: f64,
+        profile: ThinkingProfile,
         lang: LangCode,
     ) -> AppResult<(T, String)> {
         if !settings.has_valid_api_key() {
@@ -134,9 +208,11 @@ impl GeminiCoachAdapter {
             }));
         }
 
-        let models = settings.model_chain();
+        let full_chain = settings.model_chain();
+        let models = self.filter_active_models(&full_chain);
         let api_key = settings.gemini_api_key.trim();
         let mut attempts: Vec<(String, String)> = Vec::new();
+        let request_timeout = profile.timeout();
 
         for (idx, model_name) in models.iter().enumerate() {
             if !is_valid_model_id(model_name) {
@@ -151,93 +227,129 @@ impl GeminiCoachAdapter {
                 self.base_url.trim_end_matches('/'),
                 model_name
             );
-            let body = json!({
-                "system_instruction": {
-                    "parts": [{ "text": system_instruction }]
-                },
-                "contents": [{
-                    "parts": [{ "text": user_prompt }]
-                }],
-                "generationConfig": {
+
+            let thinking_cfg = thinking_config_for_model(model_name, profile);
+            let mut allow_thinking = thinking_cfg.is_some();
+
+            loop {
+                let mut gen_cfg = json!({
                     "responseMimeType": "application/json",
                     "responseSchema": schema,
                     "temperature": temperature
-                }
-            });
-
-            let send_res = self
-                .client
-                .post(&url)
-                .header("x-goog-api-key", api_key)
-                .json(&body)
-                .send()
-                .await;
-
-            match send_res {
-                Ok(resp) => {
-                    let status = resp.status();
-                    let raw_text = resp.text().await.unwrap_or_default();
-
-                    if status.as_u16() == 401 || status.as_u16() == 403 {
-                        return Err(AppError::Upstream(if lang.is_fr() {
-                            "Clé API Gemini invalide ou refusée. Vérifiez-la dans Réglages.".into()
-                        } else {
-                            "Invalid or rejected Gemini API key. Check your key in Settings.".into()
-                        }));
+                });
+                if allow_thinking {
+                    if let Some(ref tc) = thinking_cfg {
+                        gen_cfg["thinkingConfig"] = tc.clone();
                     }
+                }
 
-                    if status.is_success() {
-                        let parsed_root: Value = serde_json::from_str(&raw_text).map_err(|e| {
-                            AppError::Upstream(format!(
-                                "Invalid JSON from Gemini ({model_name}): {e}"
-                            ))
-                        })?;
-                        let text = parsed_root["candidates"][0]["content"]["parts"][0]["text"]
-                            .as_str()
-                            .ok_or_else(|| {
+                let body = json!({
+                    "system_instruction": {
+                        "parts": [{ "text": system_instruction }]
+                    },
+                    "contents": [{
+                        "parts": [{ "text": user_prompt }]
+                    }],
+                    "generationConfig": gen_cfg
+                });
+
+                let send_res = self
+                    .client
+                    .post(&url)
+                    .timeout(request_timeout)
+                    .header("x-goog-api-key", api_key)
+                    .json(&body)
+                    .send()
+                    .await;
+
+                match send_res {
+                    Ok(resp) => {
+                        let status = resp.status();
+                        let raw_text = resp.text().await.unwrap_or_default();
+
+                        if status.as_u16() == 401 || status.as_u16() == 403 {
+                            return Err(AppError::Upstream(if lang.is_fr() {
+                                "Clé API Gemini invalide ou refusée. Vérifiez-la dans Réglages."
+                                    .into()
+                            } else {
+                                "Invalid or rejected Gemini API key. Check your key in Settings."
+                                    .into()
+                            }));
+                        }
+
+                        // If a model does not support thinkingConfig, retry once without it.
+                        if status.as_u16() == 400 && allow_thinking {
+                            allow_thinking = false;
+                            continue;
+                        }
+
+                        if status.is_success() {
+                            let parsed_root: Value =
+                                serde_json::from_str(&raw_text).map_err(|e| {
+                                    AppError::Upstream(format!(
+                                        "Invalid JSON from Gemini ({model_name}): {e}"
+                                    ))
+                                })?;
+                            let text = extract_candidate_text(&parsed_root).ok_or_else(|| {
                                 AppError::Upstream(format!(
                                     "Empty response from Gemini ({model_name})."
                                 ))
                             })?;
-                        let typed: T = serde_json::from_str(text).map_err(|e| {
-                            AppError::Upstream(format!(
-                                "Failed to parse structured Gemini JSON ({model_name}): {e}"
-                            ))
-                        })?;
-                        return Ok((typed, model_name.clone()));
-                    }
+                            let typed: T = serde_json::from_str(text).map_err(|e| {
+                                AppError::Upstream(format!(
+                                    "Failed to parse structured Gemini JSON ({model_name}): {e}"
+                                ))
+                            })?;
+                            self.clear_cooldown(model_name);
+                            return Ok((typed, model_name.clone()));
+                        }
 
-                    let code = status.as_u16();
-                    let is_fallbackable = matches!(code, 404 | 429 | 500 | 502 | 503 | 504);
-                    let err_msg = format!("HTTP {code}");
-                    attempts.push((model_name.clone(), err_msg.clone()));
+                        let code = status.as_u16();
+                        let is_fallbackable = matches!(code, 404 | 429 | 500 | 502 | 503 | 504);
+                        let err_msg = format!("HTTP {code}");
+                        attempts.push((model_name.clone(), err_msg.clone()));
 
-                    if is_fallbackable && idx + 1 < models.len() {
-                        continue;
-                    }
+                        if is_fallbackable {
+                            let cooldown_secs = if matches!(code, 404 | 429) {
+                                QUOTA_OR_NOT_FOUND_COOLDOWN_SECS
+                            } else {
+                                TRANSIENT_COOLDOWN_SECS
+                            };
+                            self.mark_cooldown(model_name, cooldown_secs);
+                            if idx + 1 < models.len() {
+                                break;
+                            }
+                        }
 
-                    if attempts.len() == 1 {
+                        if attempts.len() == 1 {
+                            return Err(AppError::Upstream(format!(
+                                "Gemini API error ({model_name}): HTTP {code}"
+                            )));
+                        }
+                        let summary = attempts
+                            .iter()
+                            .map(|(m, e)| format!("{m}: {e}"))
+                            .collect::<Vec<_>>()
+                            .join(" | ");
                         return Err(AppError::Upstream(format!(
-                            "Gemini API error ({model_name}): HTTP {code}"
+                            "All attempted Gemini models failed ({summary})"
                         )));
                     }
-                    let summary = attempts
-                        .iter()
-                        .map(|(m, e)| format!("{m}: {e}"))
-                        .collect::<Vec<_>>()
-                        .join(" | ");
-                    return Err(AppError::Upstream(format!(
-                        "All attempted Gemini models failed ({summary})"
-                    )));
-                }
-                Err(net_err) => {
-                    attempts.push((model_name.clone(), net_err.to_string()));
-                    if idx + 1 < models.len() {
-                        continue;
+                    Err(net_err) => {
+                        let reason = if net_err.is_timeout() {
+                            format!("timeout ({}s)", request_timeout.as_secs())
+                        } else {
+                            net_err.to_string()
+                        };
+                        attempts.push((model_name.clone(), reason.clone()));
+                        self.mark_cooldown(model_name, TRANSIENT_COOLDOWN_SECS);
+                        if idx + 1 < models.len() {
+                            break;
+                        }
+                        return Err(AppError::Upstream(format!(
+                            "Network error calling Gemini ({model_name}): {reason}"
+                        )));
                     }
-                    return Err(AppError::Upstream(format!(
-                        "Network error calling Gemini ({model_name}): {net_err}"
-                    )));
                 }
             }
         }
@@ -305,6 +417,7 @@ impl GeminiCoachAdapter {
             &user_prompt,
             Self::drill_schema(),
             0.5,
+            ThinkingProfile::Drill,
             lang,
         )
         .await
@@ -353,6 +466,7 @@ impl GeminiCoachAdapter {
                 &user_prompt,
                 Self::feedback_schema(),
                 0.4,
+                ThinkingProfile::Feedback,
                 lang,
             )
             .await?;
@@ -420,12 +534,42 @@ impl GeminiCoachAdapter {
                 &user_prompt,
                 Self::feedback_schema(),
                 0.35,
+                ThinkingProfile::Feedback,
                 lang,
             )
             .await?;
         result.take2_keywords.truncate(4);
         Ok((result, model_used))
     }
+}
+
+fn thinking_config_for_model(model_name: &str, profile: ThinkingProfile) -> Option<Value> {
+    let lower = model_name.to_ascii_lowercase();
+    if lower.contains("lite") {
+        return None;
+    }
+    if lower.starts_with("gemini-3") || lower.starts_with("gemini-4") {
+        return Some(json!({ "thinkingLevel": profile.thinking_level() }));
+    }
+    if lower.starts_with("gemini-2.5") {
+        return Some(json!({ "thinkingBudget": profile.thinking_budget() }));
+    }
+    None
+}
+
+fn extract_candidate_text(root: &Value) -> Option<&str> {
+    let parts = root
+        .get("candidates")?
+        .get(0)?
+        .get("content")?
+        .get("parts")?
+        .as_array()?;
+    parts
+        .iter()
+        .find(|part| part.get("thought").and_then(Value::as_bool) != Some(true))
+        .and_then(|part| part.get("text"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
 }
 
 fn is_valid_model_id(name: &str) -> bool {
@@ -566,5 +710,184 @@ mod tests {
             )
             .await;
         assert!(matches!(res, Err(AppError::Configuration(_))));
+    }
+
+    #[tokio::test]
+    async fn sends_low_thinking_level_for_gemini_4_drill_and_skips_thought_parts() {
+        use wiremock::matchers::body_partial_json;
+
+        let server = MockServer::start().await;
+        let drill_json = json!({
+            "cards": [{
+                "context_fr": "Rain clouds",
+                "target_form": "〜そう",
+                "natural_jp": "雨が降りそう",
+                "explanation_fr": "Direct observation"
+            }]
+        })
+        .to_string();
+
+        Mock::given(method("POST"))
+            .and(path("/v1beta/models/gemini-4-hydrogen:generateContent"))
+            .and(body_partial_json(json!({
+                "generationConfig": {
+                    "thinkingConfig": { "thinkingLevel": "low" }
+                }
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "candidates": [{
+                    "content": {
+                        "parts": [
+                            { "thought": true, "text": "Internal reasoning..." },
+                            { "text": drill_json }
+                        ]
+                    }
+                }]
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let adapter = GeminiCoachAdapter::new(server.uri());
+        let settings = UserSettings {
+            gemini_api_key: "valid-key".into(),
+            gemini_model: "gemini-4-hydrogen".into(),
+            gemini_fallback_models: vec!["gemini-3.8-flash".into()],
+            ..UserSettings::default()
+        };
+
+        let (drill, model_used) = adapter
+            .generate_drill(
+                &settings,
+                &sample_cluster(),
+                PracticeMode::Oral,
+                LangCode::En,
+            )
+            .await
+            .unwrap();
+        assert_eq!(model_used, "gemini-4-hydrogen");
+        assert_eq!(drill.cards.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn retries_same_model_without_thinking_config_on_400() {
+        use wiremock::matchers::body_partial_json;
+
+        let server = MockServer::start().await;
+        let drill_json = json!({
+            "cards": [{
+                "context_fr": "Rain clouds",
+                "target_form": "〜そう",
+                "natural_jp": "雨が降りそう",
+                "explanation_fr": "Direct observation"
+            }]
+        })
+        .to_string();
+
+        Mock::given(method("POST"))
+            .and(path("/v1beta/models/gemini-4-hydrogen:generateContent"))
+            .and(body_partial_json(json!({
+                "generationConfig": {
+                    "thinkingConfig": { "thinkingLevel": "low" }
+                }
+            })))
+            .respond_with(ResponseTemplate::new(400).set_body_string("thinkingConfig unsupported"))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        Mock::given(method("POST"))
+            .and(path("/v1beta/models/gemini-4-hydrogen:generateContent"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "candidates": [{
+                    "content": { "parts": [{ "text": drill_json }] }
+                }]
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let adapter = GeminiCoachAdapter::new(server.uri());
+        let settings = UserSettings {
+            gemini_api_key: "valid-key".into(),
+            gemini_model: "gemini-4-hydrogen".into(),
+            gemini_fallback_models: vec!["gemini-3.5-flash-lite".into()],
+            ..UserSettings::default()
+        };
+
+        let (_, model_used) = adapter
+            .generate_drill(
+                &settings,
+                &sample_cluster(),
+                PracticeMode::Oral,
+                LangCode::En,
+            )
+            .await
+            .unwrap();
+        assert_eq!(model_used, "gemini-4-hydrogen");
+    }
+
+    #[tokio::test]
+    async fn skips_cooled_down_model_on_subsequent_calls() {
+        let server = MockServer::start().await;
+        let drill_json = json!({
+            "cards": [{
+                "context_fr": "Rain clouds",
+                "target_form": "〜そう",
+                "natural_jp": "雨が降りそう",
+                "explanation_fr": "Direct observation"
+            }]
+        })
+        .to_string();
+
+        Mock::given(method("POST"))
+            .and(path("/v1beta/models/gemini-4-hydrogen:generateContent"))
+            .respond_with(ResponseTemplate::new(503).set_body_string("UNAVAILABLE"))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        Mock::given(method("POST"))
+            .and(path("/v1beta/models/gemini-3.8-flash:generateContent"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "candidates": [{
+                    "content": { "parts": [{ "text": drill_json }] }
+                }]
+            })))
+            .expect(2)
+            .mount(&server)
+            .await;
+
+        let adapter = GeminiCoachAdapter::new(server.uri());
+        let settings = UserSettings {
+            gemini_api_key: "valid-key".into(),
+            gemini_model: "gemini-4-hydrogen".into(),
+            gemini_fallback_models: vec!["gemini-3.8-flash".into()],
+            ..UserSettings::default()
+        };
+
+        // Call 1: hits gemini-4-hydrogen (503 -> cooled down), falls back to gemini-3.8-flash
+        let (_, m1) = adapter
+            .generate_drill(
+                &settings,
+                &sample_cluster(),
+                PracticeMode::Oral,
+                LangCode::En,
+            )
+            .await
+            .unwrap();
+        assert_eq!(m1, "gemini-3.8-flash");
+
+        // Call 2: bypasses cooled-down gemini-4-hydrogen directly to gemini-3.8-flash
+        let (_, m2) = adapter
+            .generate_drill(
+                &settings,
+                &sample_cluster(),
+                PracticeMode::Oral,
+                LangCode::En,
+            )
+            .await
+            .unwrap();
+        assert_eq!(m2, "gemini-3.8-flash");
     }
 }

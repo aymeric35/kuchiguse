@@ -16,7 +16,7 @@ Powered by **Tauri v2**, a **Hexagonal Rust backend**, **local `whisper.cpp` (`w
 - **In-App Settings & One-Click Model Manager:**
   - Native OS folder picker for your Obsidian vault & audio attachments.
   - One-click streaming download for `kotoba-whisper-v2.0-ggml` (`Q5_0` ~530 MB recommended or Full FP16 ~1.5 GB) with live progress bar.
-  - Configurable primary Gemini model (`gemini-4-hydrogen`) + automatic fallback chain (`gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`).
+  - Configurable primary Gemini model (`gemini-4-hydrogen`) + automatic fallback chain (`gemini-3-flash-preview`, `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`).
 - **Offline Demo Mode:** Try every Oral, Written, Dashboard, and Cluster flow immediately without an API key or Whisper download.
 - **Progress Dashboard & Cluster Manager:** Zero-DB error breakdown, interactive 24h Missions checklist, and full CRUD over your grammar clusters.
 - **Offline Kanji Reading Lookup & Furigana:** Built-in Rust morphological tokenizer (`lindera` + embedded IPADIC) provides instant non-spoiler kanji reading popovers (with dictionary base forms) on hover/focus and an optional global Furigana toggle.
