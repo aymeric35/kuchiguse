@@ -691,7 +691,7 @@ class BrowserDemoApiClient implements KuchiguseApi {
   }
 
   async getAppVersion(): Promise<string> {
-    return "3.1.0";
+    return "3.2.0";
   }
 
   async checkForAppUpdate(): Promise<AppUpdateInfo | null> {
