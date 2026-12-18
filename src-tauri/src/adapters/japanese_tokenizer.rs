@@ -139,37 +139,158 @@ fn is_clause_boundary(surface: &str) -> bool {
 }
 
 /// Fixes well-known IPADIC bigram disambiguation blind spots using a short clause window.
-/// For example, IPADIC scores `雨が降りそう` as `降りる (おり)` instead of `降る (ふり)`.
+/// Examples:
+/// - `雨が降りそう` -> `降る (ふり)` instead of `降りる (おり)`
+/// - `夜の間に` -> `あいだ` instead of `ま` (while preserving `間に合う`, `いつの間にか`, `あっという間`)
+/// - `早く寝た方がいい` / `バスの方が早い` -> `ほう` instead of `かた`
+/// - `仕事の後に` / `後で` -> `あと` (while preserving `5分後` -> `ご`)
+/// - `何ですか` / `何時` -> `なん` vs `何を食べたい` -> `なに`
 fn disambiguate_contextual_readings(tokens: &mut [JapaneseToken]) {
     for i in 0..tokens.len() {
-        if tokens[i].surface == "降り" {
-            let mut saw_precipitation = false;
-            let mut saw_wo_particle = false;
-
-            let start = i.saturating_sub(4);
-            for prev in tokens[start..i].iter().rev() {
-                if is_clause_boundary(&prev.surface) {
-                    break;
-                }
-                if prev.surface == "を" {
-                    saw_wo_particle = true;
-                }
-                if PRECIPITATION_NOUNS.contains(&prev.surface.as_str()) {
-                    saw_precipitation = true;
-                    break;
-                }
-            }
-
-            if saw_precipitation && !saw_wo_particle {
-                tokens[i].reading = Some("ふり".to_string());
-                tokens[i].base_form = Some("降る".to_string());
-                tokens[i].base_reading = Some("ふる".to_string());
-            } else if saw_wo_particle {
-                tokens[i].reading = Some("おり".to_string());
-                tokens[i].base_form = Some("降りる".to_string());
-                tokens[i].base_reading = Some("おりる".to_string());
-            }
+        match tokens[i].surface.as_str() {
+            "降り" => disambiguate_furi_oriru(tokens, i),
+            "間" => disambiguate_aida_ma(tokens, i),
+            "方" => disambiguate_hou_kata(tokens, i),
+            "後" => disambiguate_ato_go(tokens, i),
+            "何" => disambiguate_nani_nan(tokens, i),
+            _ => {}
         }
+    }
+}
+
+fn disambiguate_furi_oriru(tokens: &mut [JapaneseToken], i: usize) {
+    let mut saw_precipitation = false;
+    let mut saw_wo_particle = false;
+
+    let start = i.saturating_sub(4);
+    for prev in tokens[start..i].iter().rev() {
+        if is_clause_boundary(&prev.surface) {
+            break;
+        }
+        if prev.surface == "を" {
+            saw_wo_particle = true;
+        }
+        if PRECIPITATION_NOUNS.contains(&prev.surface.as_str()) {
+            saw_precipitation = true;
+            break;
+        }
+    }
+
+    if saw_precipitation && !saw_wo_particle {
+        tokens[i].reading = Some("ふり".to_string());
+        tokens[i].base_form = Some("降る".to_string());
+        tokens[i].base_reading = Some("ふる".to_string());
+    } else if saw_wo_particle {
+        tokens[i].reading = Some("おり".to_string());
+        tokens[i].base_form = Some("降りる".to_string());
+        tokens[i].base_reading = Some("おりる".to_string());
+    }
+}
+
+fn disambiguate_aida_ma(tokens: &mut [JapaneseToken], i: usize) {
+    let prev1 = i.checked_sub(1).map(|idx| tokens[idx].surface.as_str());
+    let prev2 = i.checked_sub(2).map(|idx| tokens[idx].surface.as_str());
+    let next1 = tokens.get(i + 1).map(|t| t.surface.as_str());
+    let next2 = tokens.get(i + 2).map(|t| t.surface.as_str());
+
+    // Fixed expressions where 間 is unambiguously read ま
+    let is_ma_idiom = matches!(
+        (next1, next2),
+        (Some("に"), Some(n2)) if n2.starts_with('合')
+    ) || matches!(
+        (next1, next2),
+        (Some("も"), Some("なく")) | (Some("もなく"), _)
+    ) || matches!(
+        (next1, next2),
+        (Some("が"), Some(n2))
+            if n2.starts_with('悪') || n2.starts_with('抜') || n2.starts_with('空')
+    ) || matches!(
+        (prev2, prev1),
+        (Some("いつ"), Some("の")) | (_, Some("いつの"))
+    ) || matches!(prev1, Some("いう") | Some("云う"))
+        || matches!((prev2, prev1), (Some("床"), Some("の")));
+
+    if is_ma_idiom {
+        tokens[i].reading = Some("ま".to_string());
+        return;
+    }
+
+    // Temporal/spatial span uses where 間 is read あいだ
+    // e.g. 夜の間に, 寝ている間に, 長い間, この間, その間
+    let is_aida_context = matches!(
+        prev1,
+        Some("の" | "この" | "その" | "あの" | "長い" | "短い" | "いる" | "いた" | "てる" | "てた")
+    ) || prev1.is_some_and(|p| p.ends_with('る') || p.ends_with('い'));
+
+    if is_aida_context {
+        tokens[i].reading = Some("あいだ".to_string());
+    }
+}
+
+fn disambiguate_hou_kata(tokens: &mut [JapaneseToken], i: usize) {
+    let prev1 = i.checked_sub(1).map(|idx| tokens[idx].surface.as_str());
+    let next1 = tokens.get(i + 1).map(|t| t.surface.as_str());
+
+    // Demonstrative + 方 = polite person (この方, あの方 -> かた)
+    if matches!(prev1, Some("この" | "その" | "あの" | "どの")) {
+        tokens[i].reading = Some("かた".to_string());
+        return;
+    }
+
+    // Comparison / advice pattern (〜た方がいい, 〜ない方がいい, バスの方が早い -> ほう)
+    if matches!(prev1, Some("た" | "だ" | "ない" | "なかった"))
+        || (next1 == Some("が") && prev1 == Some("の"))
+    {
+        tokens[i].reading = Some("ほう".to_string());
+    }
+}
+
+fn disambiguate_ato_go(tokens: &mut [JapaneseToken], i: usize) {
+    let prev1 = i.checked_sub(1).map(|idx| tokens[idx].surface.as_str());
+    let next1 = tokens.get(i + 1).map(|t| t.surface.as_str());
+
+    if matches!(
+        prev1,
+        Some("秒" | "分" | "時間" | "日" | "週間" | "ヶ月" | "か月" | "カ月" | "年")
+    ) {
+        tokens[i].reading = Some("ご".to_string());
+        return;
+    }
+
+    if next1 == Some("で") || matches!(prev1, Some("の" | "その" | "この")) {
+        tokens[i].reading = Some("あと".to_string());
+    }
+}
+
+fn disambiguate_nani_nan(tokens: &mut [JapaneseToken], i: usize) {
+    let next1 = tokens.get(i + 1).map(|t| t.surface.as_str());
+    if matches!(
+        next1,
+        Some(
+            "です"
+                | "だ"
+                | "の"
+                | "時"
+                | "人"
+                | "分"
+                | "円"
+                | "回"
+                | "度"
+                | "日"
+                | "月"
+                | "年"
+                | "歳"
+                | "階"
+                | "個"
+                | "冊"
+                | "枚"
+                | "本"
+                | "台"
+        )
+    ) {
+        tokens[i].reading = Some("なん".to_string());
+    } else if matches!(next1, Some("を" | "が" | "も" | "か")) {
+        tokens[i].reading = Some("なに".to_string());
     }
 }
 
@@ -315,5 +436,90 @@ mod tests {
         assert_eq!(train_ori.reading.as_deref(), Some("おり"));
         assert_eq!(train_ori.base_form.as_deref(), Some("降りる"));
         assert_eq!(train_ori.base_reading.as_deref(), Some("おりる"));
+    }
+
+    #[test]
+    fn disambiguates_aida_vs_ma_and_other_common_n4_n3_homographs() {
+        let adapter = JapaneseTokenizerAdapter::default();
+
+        let reading_of = |sentence: &str, target: &str| {
+            let tokens = adapter.tokenize(sentence).unwrap();
+            tokens
+                .iter()
+                .find(|t| t.surface == target)
+                .unwrap_or_else(|| panic!("token '{target}' not found in {tokens:?}"))
+                .reading
+                .clone()
+        };
+
+        // 間: あいだ vs ま
+        assert_eq!(
+            reading_of("夜の間に雨が降ったようだ。", "間").as_deref(),
+            Some("あいだ")
+        );
+        assert_eq!(
+            reading_of("寝ている間にメールが来ていた。", "間").as_deref(),
+            Some("あいだ")
+        );
+        assert_eq!(
+            reading_of("長い間待っていたよ。", "間").as_deref(),
+            Some("あいだ")
+        );
+        assert_eq!(
+            reading_of("電車に間に合うかな。", "間に合う").as_deref(),
+            Some("まにあう")
+        );
+        assert_eq!(
+            reading_of("いつの間にか雨が止んでいた。", "いつの間にか").as_deref(),
+            Some("いつのまにか")
+        );
+        assert_eq!(
+            reading_of("あっという間に終わった。", "あっという間に").as_deref(),
+            Some("あっというまに")
+        );
+        assert_eq!(
+            reading_of("間もなく電車が来ます。", "間もなく").as_deref(),
+            Some("まもなく")
+        );
+        assert_eq!(
+            reading_of("ちょっと間が悪いな。", "間").as_deref(),
+            Some("ま")
+        );
+
+        // 方: ほう vs かた
+        assert_eq!(
+            reading_of("早く寝た方がいいよ。", "方").as_deref(),
+            Some("ほう")
+        );
+        assert_eq!(
+            reading_of("電車よりバスの方が早い。", "方").as_deref(),
+            Some("ほう")
+        );
+        assert_eq!(
+            reading_of("あの方は先生です。", "方").as_deref(),
+            Some("かた")
+        );
+
+        // 後: あと vs ご
+        assert_eq!(
+            reading_of("仕事の後に飲みに行こう。", "後").as_deref(),
+            Some("あと")
+        );
+        assert_eq!(
+            reading_of("後で連絡するね。", "後で").as_deref(),
+            Some("あとで")
+        );
+        assert_eq!(
+            reading_of("5分後に会いましょう。", "後").as_deref(),
+            Some("ご")
+        );
+
+        // 何: なに vs なん
+        assert_eq!(reading_of("何を食べたい？", "何").as_deref(), Some("なに"));
+        assert_eq!(
+            reading_of("何時に集合する？", "何").as_deref(),
+            Some("なん")
+        );
+        assert_eq!(reading_of("何ですか？", "何").as_deref(), Some("なん"));
     }
 }
