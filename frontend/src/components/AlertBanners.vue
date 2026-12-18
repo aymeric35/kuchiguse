@@ -24,6 +24,55 @@ const configIssues = computed(() => {
 
 <template>
   <div>
+    <div
+      v-if="appStore.availableUpdate && !appStore.updateBannerDismissed"
+      class="banner banner-update"
+      role="status"
+      data-testid="update-available-banner"
+    >
+      <div class="update-banner-body">
+        <div class="banner-title">
+          {{ msg.updateAvailableTitle }} v{{ appStore.availableUpdate.version }}
+        </div>
+        <div
+          v-if="appStore.updateStatus === 'downloading' && appStore.updateProgress"
+          class="update-progress"
+        >
+          <div class="update-track" aria-hidden="true">
+            <div
+              class="update-fill"
+              :style="{ width: `${appStore.updateProgress.percent}%` }"
+            ></div>
+          </div>
+          <span class="update-pct">{{ appStore.updateProgress.percent }}%</span>
+        </div>
+      </div>
+      <div class="update-banner-actions">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          :disabled="appStore.updateStatus === 'downloading'"
+          data-testid="banner-install-update-btn"
+          @click="appStore.installAvailableUpdate()"
+        >
+          {{
+            appStore.updateStatus === "downloading"
+              ? msg.updatingProgressBtn
+              : msg.updateInstallRestartBtn
+          }}
+        </button>
+        <button
+          type="button"
+          class="banner-close"
+          :aria-label="msg.updateDismissAria"
+          :disabled="appStore.updateStatus === 'downloading'"
+          @click="appStore.updateBannerDismissed = true"
+        >
+          &times;
+        </button>
+      </div>
+    </div>
+
     <div v-if="appStore.demoMode" class="banner banner-info" role="status">
       <span>{{ msg.demoModeActiveHint }}</span>
     </div>
@@ -79,6 +128,51 @@ const configIssues = computed(() => {
   background: rgba(16, 185, 129, 0.14);
   border-color: rgba(16, 185, 129, 0.42);
   color: #d1fae5;
+}
+
+.banner-update {
+  align-items: center;
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(129, 140, 248, 0.55);
+  color: #e0e7ff;
+}
+
+.update-banner-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.update-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.update-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.update-track {
+  flex: 1;
+  max-width: 240px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.update-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #818cf8, #38bdf8);
+}
+
+.update-pct {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
 }
 
 .banner-warn {

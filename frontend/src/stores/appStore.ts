@@ -1,9 +1,15 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { createApiClient, isTauriRuntime } from "../shared/api/client";
-import type { ConfigStatusResponse, LangCode } from "../shared/types/api";
+import type {
+  AppUpdateInfo,
+  ConfigStatusResponse,
+  LangCode,
+  UpdateDownloadProgress,
+} from "../shared/types/api";
 
 export type AppView = "practice" | "dashboard" | "clusters" | "settings";
+export type UpdateStatus = "idle" | "checking" | "available" | "up-to-date" | "downloading" | "error";
 
 function loadInitialLang(): LangCode {
   try {
@@ -43,6 +49,14 @@ export const useAppStore = defineStore("app", () => {
   const errorTitle = ref<string>("");
   const errorMessage = ref<string | null>(null);
   const configBannerDismissed = ref<boolean>(false);
+
+  // Desktop auto-updater state
+  const appVersion = ref<string>("");
+  const updateStatus = ref<UpdateStatus>("idle");
+  const availableUpdate = ref<AppUpdateInfo | null>(null);
+  const updateProgress = ref<UpdateDownloadProgress | null>(null);
+  const updateError = ref<string | null>(null);
+  const updateBannerDismissed = ref<boolean>(false);
 
   const api = createApiClient({
     isDemo: () => demoMode.value || demoEnvForced.value,
@@ -107,6 +121,54 @@ export const useAppStore = defineStore("app", () => {
     }
   }
 
+  async function loadAppVersion() {
+    try {
+      appVersion.value = await api.getAppVersion();
+    } catch {
+      // non-blocking
+    }
+  }
+
+  async function checkForUpdates(options?: { silent?: boolean }) {
+    const silent = options?.silent ?? false;
+    if (updateStatus.value === "checking" || updateStatus.value === "downloading") return;
+    updateStatus.value = "checking";
+    updateError.value = null;
+    try {
+      const found = await api.checkForAppUpdate();
+      if (found) {
+        availableUpdate.value = found;
+        updateStatus.value = "available";
+        updateBannerDismissed.value = false;
+      } else {
+        availableUpdate.value = null;
+        updateStatus.value = silent ? "idle" : "up-to-date";
+      }
+    } catch (err) {
+      if (silent) {
+        updateStatus.value = "idle";
+      } else {
+        updateStatus.value = "error";
+        updateError.value = err instanceof Error ? err.message : String(err);
+      }
+    }
+  }
+
+  async function installAvailableUpdate() {
+    if (!availableUpdate.value || updateStatus.value === "downloading") return;
+    updateStatus.value = "downloading";
+    updateError.value = null;
+    updateProgress.value = { downloadedBytes: 0, totalBytes: 0, percent: 0 };
+    try {
+      await api.installAppUpdate((progress) => {
+        updateProgress.value = progress;
+      });
+    } catch (err) {
+      updateStatus.value = "error";
+      updateError.value = err instanceof Error ? err.message : String(err);
+    }
+  }
+
   return {
     lang,
     demoMode,
@@ -119,6 +181,12 @@ export const useAppStore = defineStore("app", () => {
     errorTitle,
     errorMessage,
     configBannerDismissed,
+    appVersion,
+    updateStatus,
+    availableUpdate,
+    updateProgress,
+    updateError,
+    updateBannerDismissed,
     api,
     setLang,
     setShowFurigana,
@@ -126,5 +194,8 @@ export const useAppStore = defineStore("app", () => {
     showError,
     clearError,
     loadConfigStatus,
+    loadAppVersion,
+    checkForUpdates,
+    installAvailableUpdate,
   };
 });

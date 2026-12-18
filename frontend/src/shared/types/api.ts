@@ -157,3 +157,16 @@ export interface JapaneseToken {
   base_reading: string | null;
   has_kanji: boolean;
 }
+
+export interface AppUpdateInfo {
+  currentVersion: string;
+  version: string;
+  date?: string;
+  body?: string;
+}
+
+export interface UpdateDownloadProgress {
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+}

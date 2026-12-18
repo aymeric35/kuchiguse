@@ -19,6 +19,8 @@ Powered by **Tauri v2**, a **Hexagonal Rust backend**, **local `whisper.cpp` (`w
   - Configurable primary Gemini model (`gemini-4-hydrogen`) + automatic fallback chain (`gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`).
 - **Offline Demo Mode:** Try every Oral, Written, Dashboard, and Cluster flow immediately without an API key or Whisper download.
 - **Progress Dashboard & Cluster Manager:** Zero-DB error breakdown, interactive 24h Missions checklist, and full CRUD over your grammar clusters.
+- **Offline Kanji Reading Lookup & Furigana:** Built-in Rust morphological tokenizer (`lindera` + embedded IPADIC) provides instant non-spoiler kanji reading popovers (with dictionary base forms) on hover/focus and an optional global Furigana toggle.
+- **Signed In-App Auto-Updates:** Native Tauri v2 updater (`Ed25519`-signed GitHub Releases) checks silently on startup and lets you update & restart in one click from the banner or **Settings**.
 - **Bilingual EN / FR:** Live **EN | FR** toggle switching both the UI and Gemini's coaching language.
 
 ---
