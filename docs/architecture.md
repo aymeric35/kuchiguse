@@ -27,6 +27,8 @@ flowchart LR
         Whisper["WhisperRsAdapter\n(lazy whisper.cpp + pure WAV)"]
         Downloader["ModelManager\n(HF streaming downloader)"]
         Obsidian["ObsidianVaultExporter\n(serde_yaml + .wav embeds)"]
+        Tokenizer["JapaneseTokenizerAdapter\n(lazy Lindera IPADIC offline)"]
+        Updater["Tauri v2 Signed Updater\n(Ed25519 + GitHub latest.json)"]
         JsonRepo["SettingsStore / ClusterRepo / HistoryRepo\n(atomic JSON files)"]
         Demo["DemoAdapters\n(100% offline deterministic)"]
     end
@@ -36,6 +38,8 @@ flowchart LR
     Cmds --> Whisper
     Cmds --> Downloader
     Cmds --> Obsidian
+    Cmds --> Tokenizer
+    Cmds --> Updater
     Cmds --> JsonRepo
     Cmds --> Demo
 ```
@@ -47,9 +51,12 @@ flowchart LR
 1. **Zero Python / Zero `ffmpeg` Runtime Dependency:**
    - Microphone capture happens in the WebView via `MediaRecorder` and is resampled to exact **16 kHz mono `Float32` PCM** using standard Web Audio API (`OfflineAudioContext`).
    - Rust feeds the `f32` buffer directly into lazy-loaded **`whisper-rs`** (`kotoba-tech/kotoba-whisper-v2.0-ggml`) and encodes lossless `.wav` attachments with a pure-Rust 44-byte RIFF header.
-2. **In-App Onboarding & Model Downloader (`SettingsView.vue`):**
+2. **In-App Onboarding, Model Downloader & Signed Auto-Updates (`SettingsView.vue`):**
    - Learners never touch `.env` files or terminals: Gemini API key, model fallback chain, Obsidian vault folders (native OS dialog), and one-click `kotoba-whisper-v2.0-ggml` download (with live progress events) are all managed directly inside the app.
-3. **Full Test Pyramid & Accessibility:**
+   - Native desktop auto-updates (`tauri-plugin-updater` + `tauri-plugin-process`) verify Ed25519 signatures against the embedded public key using GitHub Releases `latest.json` manifests, without relaxing the WebView CSP.
+3. **Offline Kanji Reading Lookup (`JapaneseTokenizerAdapter` + `JapaneseText.vue`):**
+   - Lazy-loaded `lindera` (embedded IPADIC) tokenizes Japanese text in Rust (< 1 ms) with contextual disambiguation and okurigana-aligned `<ruby>` rendering, providing non-spoiler hover/focus popovers and a global Furigana toggle.
+4. **Full Test Pyramid & Accessibility:**
    - **Rust (`cargo fmt`, `cargo clippy -D warnings`, `cargo test`)**: unit tests for domain sorting, YAML/Markdown rendering, atomic JSON repos, pure WAV encoding, lazy Whisper invariants, and `wiremock`-backed Gemini 503 fallback & 401 fail-fast tests.
    - **Frontend (`vue-tsc`, `Vitest` + `@testing-library/vue`)**: store & component tests verifying strict blind recall DOM isolation, written format/register mapping, Cluster CRUD, and Dashboard toggles.
    - **E2E + WCAG 2.1 AA (`Playwright` + `@axe-core/playwright`)**: runs against the built Vue SPA via `BrowserDemoApiClient`, verifying Oral, Written, Comparison, Dashboard, Cluster Manager, and Settings screens with **zero WCAG 2.1 AA violations**.

@@ -23,7 +23,14 @@ const { msg } = useI18n();
 
 onMounted(async () => {
   document.documentElement.lang = appStore.lang;
-  await Promise.all([appStore.loadConfigStatus(), clusterStore.fetchClusters()]);
+  await Promise.all([
+    appStore.loadConfigStatus(),
+    appStore.loadAppVersion(),
+    clusterStore.fetchClusters(),
+  ]);
+  if (appStore.api.isNativeDesktop) {
+    void appStore.checkForUpdates({ silent: true });
+  }
 });
 </script>
 

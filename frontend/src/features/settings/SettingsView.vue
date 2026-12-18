@@ -108,7 +108,12 @@ async function removeModel(modelId: string) {
   }
 }
 
-onMounted(loadAll);
+onMounted(() => {
+  void loadAll();
+  if (!appStore.appVersion) {
+    void appStore.loadAppVersion();
+  }
+});
 </script>
 
 <template>
@@ -272,6 +277,86 @@ onMounted(loadAll);
         </button>
       </div>
     </form>
+
+    <!-- Section 4: Desktop Auto-Updates -->
+    <div class="settings-block" style="margin-top: 18px; margin-bottom: 0">
+      <div class="update-head">
+        <div>
+          <h3>{{ msg.settingsUpdatesTitle }}</h3>
+          <p class="subtitle">{{ msg.settingsUpdatesDesc }}</p>
+        </div>
+        <span class="badge" data-testid="app-version-badge">
+          {{ msg.currentVersionLabel }}: v{{ appStore.appVersion || "3.1.0" }}
+        </span>
+      </div>
+
+      <div class="btn-row" style="margin-top: 12px; align-items: center">
+        <button
+          type="button"
+          class="btn btn-sm"
+          :disabled="
+            appStore.updateStatus === 'checking' || appStore.updateStatus === 'downloading'
+          "
+          data-testid="check-updates-btn"
+          @click="appStore.checkForUpdates({ silent: false })"
+        >
+          {{
+            appStore.updateStatus === "checking"
+              ? msg.checkingUpdatesBtn
+              : msg.checkUpdatesBtn
+          }}
+        </button>
+
+        <button
+          v-if="appStore.availableUpdate"
+          type="button"
+          class="btn btn-primary btn-sm"
+          :disabled="appStore.updateStatus === 'downloading'"
+          data-testid="settings-install-update-btn"
+          @click="appStore.installAvailableUpdate()"
+        >
+          {{
+            appStore.updateStatus === "downloading"
+              ? msg.updatingProgressBtn
+              : `${msg.updateInstallRestartBtn} (v${appStore.availableUpdate.version})`
+          }}
+        </button>
+
+        <span
+          v-if="appStore.updateStatus === 'up-to-date'"
+          class="badge badge-green"
+          role="status"
+          data-testid="updates-up-to-date-badge"
+        >
+          {{ msg.upToDateBadge }}
+        </span>
+
+        <span
+          v-else-if="appStore.availableUpdate"
+          class="badge badge-accent"
+          role="status"
+          data-testid="updates-available-badge"
+        >
+          {{ msg.updateAvailableTitle }} v{{ appStore.availableUpdate.version }}
+        </span>
+      </div>
+
+      <div
+        v-if="appStore.updateStatus === 'downloading' && appStore.updateProgress"
+        class="dl-progress"
+      >
+        <div class="dl-track" aria-hidden="true">
+          <div class="dl-fill" :style="{ width: `${appStore.updateProgress.percent}%` }"></div>
+        </div>
+        <span class="dl-label">{{ appStore.updateProgress.percent }}%</span>
+      </div>
+
+      <p v-if="appStore.updateError" class="update-error" role="alert">
+        {{ appStore.updateError }}
+      </p>
+
+      <p class="field-hint" style="margin-bottom: 0">{{ msg.updateDemoOnlyNote }}</p>
+    </div>
   </section>
 </template>
 
@@ -365,6 +450,20 @@ onMounted(loadAll);
 .dl-label {
   font-family: var(--font-mono);
   font-size: 0.82rem;
+}
+
+.update-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.update-error {
+  margin: 10px 0 0;
+  font-size: 0.84rem;
+  color: #fecaca;
 }
 
 @media (max-width: 680px) {

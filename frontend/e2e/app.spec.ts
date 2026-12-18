@@ -128,11 +128,13 @@ test.describe("Kuchiguse E2E + WCAG 2.1 AA Accessibility", () => {
     await expect(page.getByTestId("cluster-form")).toBeVisible();
     await expectNoA11yViolations(page, "Cluster Manager form");
 
-    // Settings & Local Whisper Model Manager view
+    // Settings & Local Whisper Model Manager + Updates view
     await page.getByRole("button", { name: "Settings" }).click();
     await expect(page.getByRole("heading", { name: /Settings & Local Model Setup/i })).toBeVisible();
     await page.getByTestId("save-settings-btn").click();
     await expect(page.getByTestId("settings-saved-badge")).toBeVisible();
+    await page.getByTestId("check-updates-btn").click();
+    await expect(page.getByTestId("updates-up-to-date-badge")).toBeVisible();
     await expectNoA11yViolations(page, "Settings view");
   });
 });

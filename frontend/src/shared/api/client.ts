@@ -1,7 +1,11 @@
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { check as checkUpdater, type Update } from "@tauri-apps/plugin-updater";
 import type {
+  AppUpdateInfo,
   Cluster,
   ClusterUpsertPayload,
   ConfigStatusResponse,
@@ -16,6 +20,7 @@ import type {
   PracticeMode,
   SessionSaveResponse,
   TranscribeResponse,
+  UpdateDownloadProgress,
   UserSettings,
   WhisperModelCatalogItem,
   WrittenFormat,
@@ -82,12 +87,16 @@ export interface KuchiguseApi {
   getDashboardSummary(): Promise<DashboardSummary>;
   toggleMission(entryId: string, done: boolean): Promise<{ id: string; mission_done: boolean }>;
   tokenizeJapanese(text: string): Promise<JapaneseToken[]>;
+  getAppVersion(): Promise<string>;
+  checkForAppUpdate(): Promise<AppUpdateInfo | null>;
+  installAppUpdate(onProgress: (ev: UpdateDownloadProgress) => void): Promise<void>;
 }
 
 /** Native Tauri v2 IPC client calling Rust commands directly. */
 class TauriApiClient implements KuchiguseApi {
   readonly isNativeDesktop = true;
   private ctx: ApiClientContext;
+  private pendingUpdate: Update | null = null;
 
   constructor(ctx: ApiClientContext) {
     this.ctx = ctx;
@@ -246,6 +255,52 @@ class TauriApiClient implements KuchiguseApi {
 
   tokenizeJapanese(text: string): Promise<JapaneseToken[]> {
     return invoke<JapaneseToken[]>("tokenize_japanese", { text });
+  }
+
+  getAppVersion(): Promise<string> {
+    return getVersion();
+  }
+
+  async checkForAppUpdate(): Promise<AppUpdateInfo | null> {
+    if (this.pendingUpdate) {
+      await this.pendingUpdate.close().catch(() => {});
+      this.pendingUpdate = null;
+    }
+    const update = await checkUpdater();
+    if (!update) return null;
+    this.pendingUpdate = update;
+    return {
+      currentVersion: update.currentVersion,
+      version: update.version,
+      date: update.date,
+      body: update.body,
+    };
+  }
+
+  async installAppUpdate(onProgress: (ev: UpdateDownloadProgress) => void): Promise<void> {
+    const update = this.pendingUpdate ?? (await checkUpdater());
+    if (!update) return;
+    this.pendingUpdate = update;
+
+    let downloadedBytes = 0;
+    let totalBytes = 0;
+
+    await update.downloadAndInstall((event) => {
+      if (event.event === "Started") {
+        totalBytes = event.data.contentLength ?? 0;
+        onProgress({ downloadedBytes: 0, totalBytes, percent: 0 });
+      } else if (event.event === "Progress") {
+        downloadedBytes += event.data.chunkLength;
+        const percent =
+          totalBytes > 0 ? Math.min(99, Math.round((downloadedBytes / totalBytes) * 100)) : 0;
+        onProgress({ downloadedBytes, totalBytes, percent });
+      } else if (event.event === "Finished") {
+        onProgress({ downloadedBytes: totalBytes || downloadedBytes, totalBytes, percent: 100 });
+      }
+    });
+
+    this.pendingUpdate = null;
+    await relaunch();
   }
 }
 
@@ -633,6 +688,18 @@ class BrowserDemoApiClient implements KuchiguseApi {
 
   async tokenizeJapanese(text: string): Promise<JapaneseToken[]> {
     return demoTokenizeJapanese(text);
+  }
+
+  async getAppVersion(): Promise<string> {
+    return "3.1.0";
+  }
+
+  async checkForAppUpdate(): Promise<AppUpdateInfo | null> {
+    return null;
+  }
+
+  async installAppUpdate(_onProgress: (ev: UpdateDownloadProgress) => void): Promise<void> {
+    // No-op in browser demo runtime
   }
 }
 
